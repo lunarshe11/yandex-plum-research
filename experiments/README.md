@@ -36,6 +36,24 @@ see [wireless hardware identification](../reports/wireless-hardware.md).
 
 configured a local logo file and fastfetch jsonc configuration. the user confirmed the output worked.
 
+### fastfetch and system statistics
+
+ran Fastfetch 2.70.0 without a logo and recorded the Buildroot version, board, kernel, CPU, total and used RAM, swap state, and filesystem usage. the report includes both the Fastfetch output and a nearby /proc/meminfo sample.
+
+see [fastfetch and system stats](../reports/fastfetch-and-system-stats.md).
+
+### custom sounds and startup chime
+
+confirmed the built-in GStreamer playback path through maind --gst-launch and documented a local file example plus an optional S98chime init script. the example remains uninstalled. the stock no_boot_sound marker was left untouched because its meaning was not confirmed.
+
+see [custom sounds and boot chime](../reports/custom-sounds-and-boot-chime.md).
+
+### ota mirror
+
+recorded the user-provided Plum OTA server, metadata schema, and supplied version 0.379.1.10.4923759374.20261207.143 manifest. HTTP requests timed out during availability testing. the manifest is marked as supplied and unverified, and no update was installed.
+
+see [OTA server report](../reports/ota-server.md).
+
 ### bluetooth
 
 changed the bluetooth alias to AliceUwU-BT, changed the Name setting in /etc/bluetooth/main.conf, enabled power, discoverability, and pairing, then rebooted the device. a phone screenshot confirmed a connection to AliceUwU-BT using sbc media audio.
