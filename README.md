@@ -11,7 +11,9 @@ this repository tracks the device as it is running. reports separate direct obse
 
 > current target: **Yandex Plum EVT2**
 >
-> device hostname: `AliceUwU`
+> previously verified device hostname: `AliceUwU`
+>
+> bluetooth identity: `AliceUwU-BT`
 >
 > last full system survey: **14 december 2026**
 
@@ -38,8 +40,25 @@ this repository tracks the device as it is running. reports separate direct obse
 | shell prompt | green `AliceUwU` prompt with blue working directory | verified |
 | fastfetch | local logo and jsonc configuration | verified |
 | bluetooth identity | `AliceUwU-BT`, phone connection using SBC | verified |
+| locale hostname cleanup | remove `device_id` suffix; set arabic locale names to `Yasmina-lite` | documented, pending live verification |
 
 the cpu display uses the IS31FL3236 at I2C `0-003f`. the ring uses the AW9110 at I2C `1-005b`. see the [custom display report](reports/custom-display-and-rgb-ring.md) and [LED hardware map](reports/led-hardware-mapping.md).
+
+## hostname and bluetooth identity
+
+the previously verified active hostname is `AliceUwU`. the requested locale configuration is:
+
+| locale | intended name |
+| --- | --- |
+| `RU_RU` | retain the original yandex-branded default; exact value pending capture |
+| `SA_AR` | `Yasmina-lite` |
+| `EG_AR` | `Yasmina-lite` |
+
+the requested startup-script cleanup is to remove the `device_id` suffix from the constructed `HOSTNAME` in `/etc/init.d/S00hostname`, without changing the existing locale-selection logic.
+
+the bluetooth name and alias are `AliceUwU-BT`. hostname and bluetooth identity are separate settings.
+
+the locale hostname edits are documented as requested, not claimed as applied. see [hostname and bluetooth identity](reports/hostname-and-bluetooth-identity.md) for the full details and reboot verification checklist.
 
 ## diagrams
 
@@ -110,6 +129,7 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 - [hardware inventory](reports/hardware-inventory.md)
 - [live system survey](reports/live-system-survey.md)
 - [system changes](reports/system-changes.md)
+- [hostname and bluetooth identity](reports/hostname-and-bluetooth-identity.md)
 - [OTA server and metadata](reports/ota-server.md)
 
 ### audio and bluetooth
@@ -152,6 +172,7 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 │   ├── display-and-leds.md
 │   ├── fastfetch-and-system-stats.md
 │   ├── hardware-inventory.md
+│   ├── hostname-and-bluetooth-identity.md
 │   ├── led-hardware-mapping.md
 │   ├── live-system-survey.md
 │   ├── ota-server.md
