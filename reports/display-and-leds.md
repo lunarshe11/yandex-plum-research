@@ -1,44 +1,58 @@
 # display and led experiments
 
-## ring test
+## custom cpu temperature display
 
-the three ring channels were addressed through the linux led class:
+the current custom clock display replaces the normal time with the soc temperature.
 
-- plum:red:ring1
-- plum:green:ring2
-- plum:blue:ring3
+- script: `/bkupgrade/data/opt/bin/cpu-clock.sh`
+- startup hook: `/etc/init.d/S98cpu-clock`
+- sensor: `/sys/class/thermal/thermal_zone0/temp`
+- refresh interval: 0.5 seconds
+- segment brightness: 65
+- degree indicator: `clockDEGREE`
 
-all three were set to brightness 255. the user confirmed the ring and display setup was working during the session.
+the script converts the sensor value from millidegrees celsius and displays a two-digit temperature. it blanks the tens digit below 10 degrees and caps the displayed value at 99. it only writes segment brightness values when they change.
 
-## clock display
+the live sensor returned 43000 during the 14 december 2026 inspection. that corresponds to 43 degrees celsius at the time of capture.
 
-the clock display exposes individual white led entries:
+## static rgb ring
 
-- clockA0 through clockH3
-- clockDEGREE
+the startup hook configures a static three-color pattern:
 
-the cpu temperature script writes the required segment brightness values to show a numeric temperature and a degree marker.
+| sysfs entry | brightness |
+| --- | ---: |
+| `plum:red:ring1` | 255 |
+| `plum:green:ring2` | 255 |
+| `plum:blue:ring3` | 255 |
+| the other six ring channels | 0 |
 
-## temperature source
+all nine ring triggers are set to `none`. this keeps the chosen colors static while the custom hook owns the ring.
 
-the sensor path is:
+## hardware interface
 
-/sys/class/thermal/thermal_zone0/temp
+the kernel exposes nine ring brightness entries under `/sys/class/leds`. the clock display exposes white segment entries from `clockA0` through `clockH3` plus `clockDEGREE` and additional display segments.
 
-the value is reported in millidegrees celsius. divide by 1000 to obtain degrees celsius.
+## native firmware patterns
 
-## script
+stock patterns are stored under:
 
-persistent script:
+- `/system/vendor/quasar/ledpatterns/oknix`
+- `/system/vendor/quasar/ledpatterns/clock`
 
-/bkupgrade/data/opt/bin/cpu-clock.sh
+the `oknix` directory contains readable patterns for listening, speaking, thinking, bluetooth, calls, timers, volume, and other states. the clock directory contains compressed patterns for listening, speaking, thinking, boot, ringing, battery, and playback states.
 
-startup hook:
+the firmware provides `led_util`, `clock_led_util`, and `frame_buffer_ledpattern_analyser` as links to `maind`.
 
-/etc/init.d/S98cpu-clock
+## interaction with stock firmware
 
-the script uses a five-second update interval. it was changed to update only segment values that differ from the current display state, to reduce unnecessary writes and visible flicker.
+the native `led_ring_fb` trigger hands ring control to the stock firmware. the custom startup hook changes all nine ring triggers to `none`. stock ring animations may therefore be hidden while the custom static mode is active.
+
+the custom clock script also writes to the same segment leds used by the stock time display and clock animations.
 
 ## observed limitation
 
-the user previously reported a short blank interval on the display. a fully measured cause was not established in the available session notes. do not attribute it to a specific driver or process without a new trace.
+the user previously reported a short blank interval on the display. the exact cause has not been measured. the current script uses a 0.5 second update interval and skips unchanged segment writes. do not attribute any remaining blanking to a specific driver without a fresh trace.
+
+## related report
+
+see [custom display and rgb ring](custom-display-and-rgb-ring.md) for the full script behavior and boot integration.
