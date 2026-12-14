@@ -1,0 +1,13 @@
+#!/bin/sh
+# optional startup chime for yandex plum / amlogic
+# install as /etc/init.d/S98chime after placing your own file at /data/sounds/chime.mp3
+
+[ "$1" = start ] || exit 0
+[ -r /data/sounds/chime.mp3 ] || exit 0
+
+cd /system/vendor/quasar || exit 1
+LD_LIBRARY_PATH=/system/vendor/quasar:libs ./maind --gst-launch \
+  "filesrc location=/data/sounds/chime.mp3 ! decodebin ! audioconvert ! audioresample ! alsasink" \
+  >/dev/null 2>&1 &
+
+exit 0
