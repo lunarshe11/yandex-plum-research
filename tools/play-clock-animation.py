@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Play a stock Plum clock animation on a device over SSH.
-
-Run this on the host that has zstd and the downloaded .binscled.zst patterns.
-"""
+"""Play a stock Plum clock animation on a device over SSH."""
 from __future__ import annotations
 
 import argparse
 import pathlib
-import shlex
 import subprocess
 import sys
 
@@ -27,9 +23,7 @@ def decode(path: pathlib.Path) -> list[tuple[list[int], int, int]]:
     frames = []
     for pos in range(0, len(raw), FRAME_SIZE):
         frame = raw[pos:pos + FRAME_SIZE]
-        values = list(frame[1:37])
-        duration_ms = int.from_bytes(frame[37:39], "big")
-        frames.append((values, duration_ms, frame[0]))
+        frames.append((list(frame[1:37]), int.from_bytes(frame[37:39], "big"), frame[0]))
     if not frames:
         raise ValueError(f"{path}: no frames found")
     return frames
@@ -44,17 +38,18 @@ def make_remote_script(frames, duration: float) -> str:
         '  test -r "$L$n/brightness" || { echo "missing LED: $L$n" >&2; exit 1; }',
         '  printf "%s %s\\n" "$n" "$(cat "$L$n/brightness")" >> "$SNAP"',
         "done",
-        "restore() { while read n v; do echo "$v" > "$L$n/brightness"; done < "$SNAP"; rm -f "$SNAP"; }",
-        "trap restore EXIT HUP INT TERM",
+        'restore() { while read n v; do echo "$v" > "$L$n/brightness"; done < "$SNAP"; rm -f "$SNAP"; }',
+        "trap restore EXIT",
+        "trap 'restore; exit 130' HUP INT TERM",
         "end=$(( $(date +%s) + " + str(max(1, int(duration))) + " ))",
-        "while [ \"$(date +%s)\" -lt \"$end\" ]; do",
+        'while [ "$(date +%s)" -lt "$end" ]; do',
     ]
     for values, duration_ms, _flag in frames:
         for name, value in zip(LED_NAMES, values):
             lines.append(f'  echo {value} > "$L{name}/brightness"')
         if duration_ms:
             lines.append(f"  usleep {duration_ms * 1000}")
-    lines += ["done", "restore", "trap - EXIT HUP INT TERM"]
+    lines.append("done")
     return "\n".join(lines) + "\n"
 
 
@@ -83,12 +78,9 @@ def main() -> int:
         frames = decode(pattern)
         remote = make_remote_script(frames, args.duration)
         target = f"{args.user}@{args.host}"
-        command = [
-            "ssh", "-p", str(args.port), "-o", "BatchMode=yes",
-            "-o", "ConnectTimeout=5", target, "sh", "-s",
-        ]
-        result = subprocess.run(command, input=remote, text=True, check=False)
-        return result.returncode
+        command = ["ssh", "-p", str(args.port), "-o", "BatchMode=yes",
+                   "-o", "ConnectTimeout=5", target, "sh", "-s"]
+        return subprocess.run(command, input=remote, text=True, check=False).returncode
     except (OSError, subprocess.CalledProcessError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
