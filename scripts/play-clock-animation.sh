@@ -1,7 +1,7 @@
 #!/bin/sh
 # Play decoded stock Plum clock frames with adjustable speed.
-# Frame files contain 38 whitespace-separated values: 36 brightness values
-# followed by duration in milliseconds. Optional .loop contains the repeat tail.
+# Each frame line contains a flag, 36 brightness values, and duration in ms.
+# Optional .loop contains the repeating tail after the initial frames.
 
 DIR=${DIR:-/data/clock-animations}
 BASE=${BASE:-/sys/class/leds/plum:white:clock}
@@ -26,7 +26,8 @@ restore() {
 play_stream() {
     while IFS= read -r line; do
         set -- $line
-        [ "$#" -eq 37 ] || continue
+        [ "$#" -eq 38 ] || continue
+        shift
         duration=${37}
         i=1
         for n in $LEDS; do
