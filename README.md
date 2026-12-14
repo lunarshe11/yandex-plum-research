@@ -46,6 +46,7 @@ the cpu display updates every 0.5 seconds. the current custom ring uses three se
 ### device and firmware
 
 - [device baseline](reports/device-baseline.md)
+- [hardware inventory](reports/hardware-inventory.md)
 - [live system survey](reports/live-system-survey.md)
 - [system changes](reports/system-changes.md)
 
