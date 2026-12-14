@@ -142,7 +142,7 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 
 ### display and shell
 
-- [stock clock animations](reports/clock-animations.md)
+- [stock clock animations](reports/stock-clock-animations.md)
 - [custom display and rgb ring](reports/custom-display-and-rgb-ring.md)
 - [LED hardware mapping](reports/led-hardware-mapping.md)
 - [display and led experiments](reports/display-and-leds.md)
@@ -183,8 +183,8 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 │   ├── system-changes.md
   │   ├── text-input-and-voice-output.md
 │   └── wireless-hardware.md
-├── tools
-│   └── play-clock-animation.py
+├── scripts
+│   └── play-clock-animation.sh
 └── experiments
     └── README.md
 ```
