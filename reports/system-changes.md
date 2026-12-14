@@ -4,9 +4,15 @@ this report records custom changes made during the device sessions. the live sys
 
 ## hostname
 
-the hostname configuration in `/etc/hostname.conf` was changed by the user. the locale entries map to `AliceUwU`. `/etc/init.d/S00hostname` applies the configured hostname during startup.
+the active hostname was previously verified as `AliceUwU`. the user clarified the intended locale configuration:
 
-the current live hostname was verified as `AliceUwU`.
+- `RU_RU`: retain the original yandex-branded default name. its exact string still needs to be read from the live `/etc/hostname.conf`.
+- `SA_AR`: `Yasmina-lite`.
+- `EG_AR`: `Yasmina-lite`.
+
+the requested cleanup in `/etc/init.d/S00hostname` is to remove the `device_id` suffix from the constructed `HOSTNAME` value. preserve the existing locale-selection logic. these requested edits are documented but are not confirmed as applied to the live device.
+
+see [hostname and bluetooth identity](hostname-and-bluetooth-identity.md) for the intended layout and verification checklist.
 
 ## cpu temperature display
 
