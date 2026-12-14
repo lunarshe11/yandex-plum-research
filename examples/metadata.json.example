@@ -1,0 +1,10 @@
+{
+  "hasUpdate": true,
+  "version": "0.379.1.10.4923759374.20261207.143",
+  "downloadUrl": "https://quasar.s3.yandex.net/plum/ota/user/c81fb5de-dd11-4aed-97a7-bc9ca7f038a1/0.379.1.10.4923759374.20261207.143.zip",
+  "crc32": 3786117365,
+  "critical": true,
+  "updateId": "171021",
+  "fallbackUrl": "https://quasar.s3.yandex.net/plum/ota/user/c81fb5de-dd11-4aed-97a7-bc9ca7f038a1/0.379.1.10.4923759374.20261207.143.zip",
+  "fallbackIp": "93.158.134.158"
+}
