@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">plum audio routing diagram</title>
+  <desc id="desc">Two lanes show custom file playback through GStreamer and ALSA, and microphone plus speaker feedback capture through the VQE path.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101827"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#020617" flood-opacity=".3"/></filter>
+    <style>
+      .h{font:700 29px Inter,Arial,sans-serif;fill:#f8fafc}.sub{font:15px Inter,Arial,sans-serif;fill:#cbd5e1}.lane{font:700 18px Inter,Arial,sans-serif;fill:#e2e8f0}.node{fill:#273449;stroke:#64748b;stroke-width:1.4}.src{fill:#123b45;stroke:#22d3ee;stroke-width:1.5}.out{fill:#3b2e58;stroke:#a78bfa;stroke-width:1.5}.warn{fill:#3b3540;stroke:#f59e0b;stroke-width:1.3}.t{font:700 15px Inter,Arial,sans-serif;fill:#f8fafc}.s{font:13px Inter,Arial,sans-serif;fill:#cbd5e1}.muted{font:13px Inter,Arial,sans-serif;fill:#94a3b8}.arr{fill:none;stroke:#67e8f9;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.arr2{fill:none;stroke:#a78bfa;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.dash{stroke-dasharray:7 7}
+    </style>
+  </defs>
+  <rect width="1200" height="800" rx="26" fill="url(#bg)"/>
+  <text x="54" y="58" class="h">plum · audio routing</text>
+  <text x="54" y="88" class="sub">observed ALSA configuration and Quasar channel map</text>
+
+  <text x="54" y="145" class="lane">1 · custom file playback</text>
+  <rect x="54" y="174" width="180" height="84" rx="14" class="src" filter="url(#shadow)"/>
+  <text x="144" y="208" text-anchor="middle" class="t">audio file</text><text x="144" y="232" text-anchor="middle" class="s">/data/sounds/*.mp3</text>
+  <path d="M234 216 H276" class="arr"/>
+  <rect x="276" y="174" width="170" height="84" rx="14" class="node"/>
+  <text x="361" y="208" text-anchor="middle" class="t">GStreamer</text><text x="361" y="232" text-anchor="middle" class="s">filesrc + decodebin</text>
+  <path d="M446 216 H488" class="arr"/>
+  <rect x="488" y="174" width="170" height="84" rx="14" class="node"/>
+  <text x="573" y="208" text-anchor="middle" class="t">convert</text><text x="573" y="232" text-anchor="middle" class="s">audioconvert + resample</text>
+  <path d="M658 216 H700" class="arr"/>
+  <rect x="700" y="174" width="170" height="84" rx="14" class="node"/>
+  <text x="785" y="208" text-anchor="middle" class="t">ALSA default</text><text x="785" y="232" text-anchor="middle" class="s">alsasink</text>
+  <path d="M870 216 H912" class="arr"/>
+  <rect x="912" y="174" width="234" height="84" rx="14" class="out" filter="url(#shadow)"/>
+  <text x="1029" y="208" text-anchor="middle" class="t">speaker output</text><text x="1029" y="232" text-anchor="middle" class="s">Master → dmix → hw:0,0</text>
+
+  <rect x="54" y="284" width="1092" height="58" rx="12" fill="#172334" stroke="#334155"/>
+  <text x="78" y="308" class="s">hardware path</text>
+  <text x="78" y="329" class="t">TDM-B → FS2105 amplifier → speaker</text>
+  <text x="690" y="318" class="muted">software Master volume follows the ALSA default playback path</text>
+
+  <text x="54" y="410" class="lane">2 · microphone and echo-reference capture</text>
+  <rect x="54" y="440" width="224" height="112" rx="14" class="src"/>
+  <text x="166" y="475" text-anchor="middle" class="t">PDM microphones</text>
+  <text x="166" y="501" text-anchor="middle" class="s">hw:0,1 · channels 0 and 2</text>
+  <text x="166" y="526" text-anchor="middle" class="s">raw_mic_0 / raw_mic_1</text>
+  <path d="M278 496 H334" class="arr2"/>
+  <rect x="334" y="440" width="232" height="112" rx="14" class="node"/>
+  <text x="450" y="475" text-anchor="middle" class="t">multi_capture</text>
+  <text x="450" y="501" text-anchor="middle" class="s">ALSA metrics tap</text>
+  <text x="450" y="526" text-anchor="middle" class="s">fault-inject wrapper</text>
+  <path d="M566 496 H622" class="arr2"/>
+  <rect x="622" y="440" width="220" height="112" rx="14" class="out"/>
+  <text x="732" y="475" text-anchor="middle" class="t">Quasar VQE</text>
+  <text x="732" y="501" text-anchor="middle" class="s">noise reduction / echo</text>
+  <text x="732" y="526" text-anchor="middle" class="s">main channel: vqe_0</text>
+  <path d="M842 496 H898" class="arr2"/>
+  <rect x="898" y="440" width="248" height="112" rx="14" class="out"/>
+  <text x="1022" y="475" text-anchor="middle" class="t">processed output</text>
+  <text x="1022" y="501" text-anchor="middle" class="s">16 khz · mono</text>
+  <text x="1022" y="526" text-anchor="middle" class="s">voice pipeline</text>
+
+  <rect x="54" y="594" width="512" height="106" rx="14" class="warn"/>
+  <text x="80" y="629" class="t">speaker feedback reference</text>
+  <text x="80" y="656" class="s">TDMIN feedback channel → raw_spk_0</text>
+  <text x="80" y="680" class="s">reference for echo processing, not a third microphone</text>
+  <path d="M566 646 H600 V575 H732 V552" class="arr2 dash"/>
+  <text x="622" y="628" class="muted">reference path</text>
+
+  <rect x="594" y="594" width="552" height="106" rx="14" fill="#172334" stroke="#475569"/>
+  <text x="620" y="629" class="t">important distinction</text>
+  <text x="620" y="656" class="s">raw_spk_0 is explicitly labelled "feedback" in the device profile.</text>
+  <text x="620" y="680" class="s">No routing change to the microphone uplink has been made.</text>
+
+  <text x="54" y="754" class="muted">diagram derived from /etc/asound.conf, the plum ALSA profile, and quasar.cfg. diagram is a logical summary, not an electrical schematic.</text>
+</svg>
