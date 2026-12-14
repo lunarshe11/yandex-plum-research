@@ -1,6 +1,6 @@
 # hardware inventory
 
-live hardware inventory collected from the running yandex plum evt2 on 14 december 2026. device identity and driver bindings were read from sysfs. no i2c register writes or gpio changes were performed.
+live hardware inventory collected from the running yandex plum evt2 on 14 december 2026. device identity and driver bindings were read from sysfs and the live device tree. no i2c register writes or gpio changes were performed.
 
 ## device tree
 
@@ -18,15 +18,20 @@ the following devices were present under `/sys/bus/i2c/devices` and had matching
 
 | bus address | sysfs device name | bound driver | observed role |
 | --- | --- | --- | --- |
-| `0-003f` | `is31fl3236` | `is31fl32xx` | led driver |
+| `0-003f` | `is31fl3236` | `is31fl32xx` | 36-channel clock LED driver |
 | `0-0050` | `24c02` | `at24` | eeprom |
-| `1-0012` | `aw933xx_aw9610x` | `aw933xx_aw9610x` | capacitive proximity / touch sensor |
+| `1-0012` | `aw933xx_aw9610x` | `aw933xx_aw9610x` | AW96103 capacitive touch / proximity sensor |
 | `1-0050` | `24c02` | `at24` | eeprom |
 | `1-0053` | `ltr308als01` | `ltr308als01` | ambient light sensor |
-| `1-005b` | `aw9110` | `aw9110` | led / gpio controller |
+| `1-005b` | `aw9110` | `aw9110` | nine-channel RGB ring controller |
 | `1-0068` | `fs2105` | `fs2105` | audio amplifier |
 
-these are the live device names and bound drivers, not guesses based on an address scan. the exact board-level wiring for every output of the led and gpio controllers has not been traced.
+the LED mapping is now confirmed through resolved sysfs parent links and device-tree labels:
+
+- all nine `plum:*:ring*` entries belong to the AW9110 at `1-005b`.
+- all 36 `plum:white:clock*` entries belong to the IS31FL3236 at `0-003f`.
+- the AW9110 device tree maps three RGB zones as `led1_r/g/b`, `led2_r/g/b`, and `led3_r/g/b`.
+- the IS31FL3236 device tree has 36 children labelled for the clock segments and indicators.
 
 the two eeprom entries were only identified by their kernel name. their contents were not read.
 
@@ -40,7 +45,7 @@ the kernel exposed three input devices:
 | `gpio-keys` | `event1` | gpio-backed physical keys |
 | `aw9610x` | `event2` | capacitive sensor input |
 
-the input capabilities were inspected through `/proc/bus/input/devices`. no raw key or touch events were recorded.
+the AW9610x driver's `chip_info` file reported chip id `0xa9610b00` and `chip_name: AW96103`. its operation mode was reported as active. the input capabilities were inspected through `/proc/bus/input/devices`. no raw key or touch events were recorded.
 
 ## ambient light sensor
 
@@ -68,7 +73,7 @@ cpu0 reports the `interactive` governor. available frequencies are:
 
 the maximum reported frequency is 1200 mhz. the live thermal zone is `soc_thermal`, with policy `power_allocator`. its temperature reading was 43000 millidegrees celsius during the capture.
 
-## loaded kernel modules
+## loaded kernel modules and wireless hardware
 
 the modules relevant to the inspected subsystems included:
 
@@ -83,7 +88,11 @@ the modules relevant to the inspected subsystems included:
 - `optee_armtz`
 - `optee`
 
-the SDIO devices expose generic vendor and device values `0x8888`, and the bound driver is `aml_w1_sdio`. the helper `yandex-wifichipmodel` reports `Amlogic`. the hackalice.me Plum profile describes a Unisoc UWE5621 radio. because the local SDIO identifiers are generic and the documentation may describe a different firmware or board revision, the exact radio silicon is marked unresolved.
+the live Wi-Fi device tree compatible is `amlogic, aml_wifi`. the seven enumerated SDIO functions report vendor and device values `0x8888:0x8888` and bind to `aml_w1_sdio`. the helper `yandex-wifichipmodel` reports `Amlogic`. the Bluetooth startup script uses the Amlogic attach branch on `ttyS1`, and the W1 Bluetooth firmware files are present.
+
+these observations strongly support an Amlogic W1-family combo radio. public third-party driver notes associate SDIO ID `0x8888:0x8888` with W155S1 / W155S2 devices. the exact W1 silicon variant and module manufacturer remain unconfirmed because the local device tree does not report a specific part number.
+
+the hackalice.me Plum profile currently describes a Unisoc radio. that description conflicts with this unit's local device tree and driver stack. see [wireless hardware identification](wireless-hardware.md) for the evidence and caveats.
 
 ## startup services tied to hardware
 
@@ -110,13 +119,13 @@ these files can contain private account, network, pairing, or usage data. their 
 
 ## documentation comparison
 
-the [Plum device profile](https://hackalice.me/devices/station-lite2/) identifies the family as Amlogic AXG / A113X with four Cortex-A53 cores, NAND/UBI storage, and a combined wireless subsystem. the locally observed device tree agrees on Plum and AXG. radio module names and generic SDIO identifiers do not by themselves establish the radio chip model.
+the [Plum device profile](https://hackalice.me/devices/station-lite2/) identifies the family as Amlogic AXG / A113X with four Cortex-A53 cores, NAND/UBI storage, and a combined wireless subsystem. the locally observed device tree agrees on Plum and AXG.
 
-the [LED recipe](https://hackalice.me/recipes/led/) describes the Plum-specific nine-channel RGB sysfs interface and the stock `led_util` animation path. the local sysfs inventory confirms nine ring channels and the stock Quasar animation directories.
+the [LED recipe](https://hackalice.me/recipes/led/) describes the Plum-specific nine-channel RGB sysfs interface and stock `led_ring_fb` trigger. the live device-tree and sysfs mappings now identify the ring controller as AW9110 and the clock controller as IS31FL3236. see [LED hardware mapping](led-hardware-mapping.md).
 
 ## open items
 
-- identify the exact wireless combo chip using a model-specific hardware identifier rather than the generic SDIO values.
-- map the IS31FL3236 and AW9110 outputs to individual clock and ring channels without writing to registers.
+- identify the exact W1 radio variant and module vendor from a reliable board-level part number.
+- map the IS31FL3236 and AW9110 outputs to physical board connections only if a verified schematic or safe observation is available.
 - capture actual ambient-light changes over time before evaluating the calibration.
 - record input-device names and capabilities only; do not collect user keypress or touch activity.
