@@ -135,6 +135,7 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 ### audio and bluetooth
 
 - [audio routing](reports/audio-routing.md)
+- [text input and voice output](reports/text-input-and-voice-output.md)
 - [custom sounds and boot chime](reports/custom-sounds-and-boot-chime.md)
 - [bluetooth configuration](reports/bluetooth.md)
 - [wireless hardware identification](reports/wireless-hardware.md)
@@ -178,6 +179,7 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 │   ├── ota-server.md
 │   ├── shell-and-fastfetch.md
 │   ├── system-changes.md
+  │   ├── text-input-and-voice-output.md
 │   └── wireless-hardware.md
 └── experiments
     └── README.md
