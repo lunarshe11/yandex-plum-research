@@ -23,6 +23,7 @@ the repository records observed system details, configuration changes, tests, an
 - [shell and fastfetch](reports/shell-and-fastfetch.md)
 - [bluetooth](reports/bluetooth.md)
 - [experiments and open items](experiments/README.md)
+- [live system survey](reports/live-system-survey.md)
 
 ## reporting rules
 
