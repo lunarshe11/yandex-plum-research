@@ -38,7 +38,7 @@ def make_remote_script(frames, duration: float) -> str:
         '  test -r "$L$n/brightness" || { echo "missing LED: $L$n" >&2; exit 1; }',
         '  printf "%s %s\\n" "$n" "$(cat "$L$n/brightness")" >> "$SNAP"',
         "done",
-        'restore() { while read n v; do echo "$v" > "$L$n/brightness"; done < "$SNAP"; rm -f "$SNAP"; }',
+        'restore() { if [ -f "$SNAP" ]; then while read n v; do echo "$v" > "$L$n/brightness"; done < "$SNAP"; rm -f "$SNAP"; fi; }',
         "trap restore EXIT",
         "trap 'restore; exit 130' HUP INT TERM",
         "end=$(( $(date +%s) + " + str(max(1, int(duration))) + " ))",
