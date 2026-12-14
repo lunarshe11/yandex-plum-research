@@ -39,7 +39,7 @@ this repository tracks the device as it is running. reports separate direct obse
 | fastfetch | local logo and jsonc configuration | verified |
 | bluetooth identity | `AliceUwU-BT` alias with discovery and pairing enabled | phone connection verified |
 
-the cpu display updates every 0.5 seconds. the current custom ring uses three selected channels and turns the remaining six off. see the [custom display and rgb ring report](reports/custom-display-and-rgb-ring.md) for the exact paths and behavior.
+the cpu display updates every 0.5 seconds. the current custom ring uses three selected channels and turns the remaining six off. the ring is driven by the AW9110 at I2C 1-005b, while the clock display is driven by the IS31FL3236 at I2C 0-003f. see the [custom display report](reports/custom-display-and-rgb-ring.md) and [LED hardware map](reports/led-hardware-mapping.md).
 
 ## research reports
 
@@ -54,10 +54,12 @@ the cpu display updates every 0.5 seconds. the current custom ring uses three se
 
 - [audio routing](reports/audio-routing.md)
 - [bluetooth configuration](reports/bluetooth.md)
+- [wireless hardware identification](reports/wireless-hardware.md)
 
 ### display and shell
 
 - [custom display and rgb ring](reports/custom-display-and-rgb-ring.md)
+- [LED hardware mapping](reports/led-hardware-mapping.md)
 - [display and led experiments](reports/display-and-leds.md)
 - [shell and fastfetch](reports/shell-and-fastfetch.md)
 
@@ -76,9 +78,12 @@ the cpu display updates every 0.5 seconds. the current custom ring uses three se
 │   ├── custom-display-and-rgb-ring.md
 │   ├── device-baseline.md
 │   ├── display-and-leds.md
+│   ├── hardware-inventory.md
+│   ├── led-hardware-mapping.md
 │   ├── live-system-survey.md
 │   ├── shell-and-fastfetch.md
-│   └── system-changes.md
+│   ├── system-changes.md
+│   └── wireless-hardware.md
 └── experiments
     └── README.md
 ```
