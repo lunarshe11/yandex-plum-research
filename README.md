@@ -1,33 +1,101 @@
 # yandex plum research
 
-notes and experiment reports for a rooted yandex station lite 2 based on the plum platform.
+![platform](https://img.shields.io/badge/platform-plum-6655cc?style=flat-square)
+![architecture](https://img.shields.io/badge/arch-aarch64-333333?style=flat-square)
+![kernel](https://img.shields.io/badge/kernel-4.9.113-333333?style=flat-square)
+![status](https://img.shields.io/badge/status-active-2f8f5b?style=flat-square)
 
-the repository records observed system details, configuration changes, tests, and unresolved issues. entries distinguish confirmed results from assumptions and pending checks.
+field notes and experiments on a rooted yandex station lite 2 based on the plum platform.
 
-## device
+this repository tracks the device as it is running. reports separate direct observations from assumptions and open questions. paths and command names keep their original spelling while the prose stays lowercase.
 
-- platform: plum
-- model family: yandex station lite 2
-- architecture: aarch64
-- operating system: buildroot 2020.02.1
-- kernel: linux 4.9.113
-- soc: amlogic axg
-- cpu: 4 cores, up to 1.20 ghz
-- reported memory: about 237.78 mib
+> current target: **Yandex Plum EVT2**
+>
+> device hostname: `AliceUwU`
+>
+> last full system survey: **14 december 2026**
 
-## reports
+## at a glance
+
+| component | observed configuration |
+| --- | --- |
+| platform | plum / amlogic axg |
+| board | Yandex Plum EVT2 |
+| firmware | `0.376.1.33.4897198758.20261127.140.EXP` |
+| kernel | `Linux 4.9.113` |
+| architecture | aarch64 |
+| cpu | 4 cores |
+| memory | 243488 kB |
+| root filesystem | UBIFS read-only after boot |
+| persistent data | `/bkupgrade/data` |
+
+## custom work
+
+| feature | implementation | state |
+| --- | --- | --- |
+| cpu temperature clock | `cpu-clock.sh` reads the soc thermal sensor and draws two digits plus a degree mark | verified |
+| static rgb ring | red ring 1 + green ring 2 + blue ring 3 at brightness 255 | verified |
+| shell prompt | green `AliceUwU` prompt with blue working directory | verified |
+| fastfetch | local logo and jsonc configuration | verified |
+| bluetooth identity | `AliceUwU-BT` alias with discovery and pairing enabled | phone connection verified |
+
+the cpu display updates every 0.5 seconds. the current custom ring uses three selected channels and turns the remaining six off. see the [custom display and rgb ring report](reports/custom-display-and-rgb-ring.md) for the exact paths and behavior.
+
+## research reports
+
+### device and firmware
 
 - [device baseline](reports/device-baseline.md)
-- [system changes](reports/system-changes.md)
-- [display and leds](reports/display-and-leds.md)
-- [shell and fastfetch](reports/shell-and-fastfetch.md)
-- [bluetooth](reports/bluetooth.md)
-- [experiments and open items](experiments/README.md)
 - [live system survey](reports/live-system-survey.md)
+- [system changes](reports/system-changes.md)
 
-## reporting rules
+### audio and bluetooth
 
-- record commands and paths only when they were observed during the session.
-- label unverified behavior as pending.
-- do not publish passwords, private keys, pairing secrets, local network details, or device-specific identifiers.
-- keep the reports in lowercase prose where possible. preserve case in paths, commands, and upstream identifiers.
+- [audio routing](reports/audio-routing.md)
+- [bluetooth configuration](reports/bluetooth.md)
+
+### display and shell
+
+- [custom display and rgb ring](reports/custom-display-and-rgb-ring.md)
+- [display and led experiments](reports/display-and-leds.md)
+- [shell and fastfetch](reports/shell-and-fastfetch.md)
+
+### experiment log
+
+- [experiments and open items](experiments/README.md)
+
+## repository layout
+
+```text
+.
+├── README.md
+├── reports
+│   ├── audio-routing.md
+│   ├── bluetooth.md
+│   ├── custom-display-and-rgb-ring.md
+│   ├── device-baseline.md
+│   ├── display-and-leds.md
+│   ├── live-system-survey.md
+│   ├── shell-and-fastfetch.md
+│   └── system-changes.md
+└── experiments
+    └── README.md
+```
+
+## evidence and scope
+
+- live shell output takes priority over generic documentation.
+- screenshots confirm only what is visible in them.
+- command execution does not prove that a change survived reboot.
+- untested behavior stays marked as pending.
+- no passwords, private keys, pairing secrets, local ip addresses, or account tokens belong in this repository.
+- no firmware binaries or proprietary system components are mirrored here.
+
+## references
+
+- [hackalice.me](https://hackalice.me/)
+- [plum device profile](https://hackalice.me/devices/station-lite2/)
+- [quasar architecture](https://hackalice.me/internals/architecture/)
+- [voice path](https://hackalice.me/internals/voice/)
+- [yse package manager](https://hackalice.me/packages/)
+- [led patterns](https://hackalice.me/recipes/led/)
