@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">plum startup sound sequence</title>
+  <desc id="desc">Boot sequence showing ALSA initialized before an optional S98chime script, followed by the CPU clock service and Quasar start.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101827"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+    <style>
+      .h{font:700 29px Inter,Arial,sans-serif;fill:#f8fafc}.sub{font:15px Inter,Arial,sans-serif;fill:#cbd5e1}.step{fill:#273449;stroke:#64748b;stroke-width:1.4}.custom{fill:#123b45;stroke:#22d3ee;stroke-width:1.6}.stock{fill:#3b2e58;stroke:#a78bfa;stroke-width:1.6}.t{font:700 18px Inter,Arial,sans-serif;fill:#f8fafc}.s{font:14px Inter,Arial,sans-serif;fill:#cbd5e1}.muted{font:13px Inter,Arial,sans-serif;fill:#94a3b8}.arr{stroke:#67e8f9;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}.num{font:700 14px Inter,Arial,sans-serif;fill:#0f172a}
+    </style>
+  </defs>
+  <rect width="1200" height="640" rx="26" fill="url(#bg)"/>
+  <text x="54" y="58" class="h">plum · startup sound sequence</text>
+  <text x="54" y="88" class="sub">custom chime is an optional init service, not installed by this report</text>
+
+  <rect x="54" y="150" width="200" height="116" rx="16" class="step"/>
+  <circle cx="80" cy="176" r="15" fill="#67e8f9"/><text x="80" y="181" text-anchor="middle" class="num">1</text>
+  <text x="154" y="211" text-anchor="middle" class="t">BusyBox init</text><text x="154" y="238" text-anchor="middle" class="s">rcS · sorted scripts</text>
+
+  <path d="M254 208 H300" class="arr"/>
+  <rect x="300" y="150" width="200" height="116" rx="16" class="step"/>
+  <circle cx="326" cy="176" r="15" fill="#67e8f9"/><text x="326" y="181" text-anchor="middle" class="num">2</text>
+  <text x="400" y="211" text-anchor="middle" class="t">ALSA ready</text><text x="400" y="238" text-anchor="middle" class="s">S91alsa · S92 loopback</text>
+
+  <path d="M500 208 H546" class="arr"/>
+  <rect x="546" y="150" width="200" height="116" rx="16" class="custom"/>
+  <circle cx="572" cy="176" r="15" fill="#67e8f9"/><text x="572" y="181" text-anchor="middle" class="num">3</text>
+  <text x="646" y="211" text-anchor="middle" class="t">S98chime</text><text x="646" y="238" text-anchor="middle" class="s">optional custom hook</text>
+
+  <path d="M746 208 H792" class="arr"/>
+  <rect x="792" y="150" width="170" height="116" rx="16" class="custom"/>
+  <circle cx="818" cy="176" r="15" fill="#67e8f9"/><text x="818" y="181" text-anchor="middle" class="num">4</text>
+  <text x="877" y="211" text-anchor="middle" class="t">S98cpu-clock</text><text x="877" y="238" text-anchor="middle" class="s">temperature + ring</text>
+
+  <path d="M962 208 H1008" class="arr"/>
+  <rect x="1008" y="150" width="138" height="116" rx="16" class="stock"/>
+  <circle cx="1034" cy="176" r="15" fill="#c4b5fd"/><text x="1034" y="181" text-anchor="middle" class="num">5</text>
+  <text x="1077" y="211" text-anchor="middle" class="t">S99quasar</text><text x="1077" y="238" text-anchor="middle" class="s">stock services</text>
+
+  <rect x="54" y="330" width="1092" height="210" rx="18" fill="#172334" stroke="#475569"/>
+  <text x="82" y="372" class="t">custom sound pipeline</text>
+  <text x="82" y="412" class="s">/data/sounds/chime.mp3</text>
+  <path d="M282 405 H336" class="arr"/>
+  <text x="358" y="412" class="s">maind --gst-launch</text>
+  <path d="M510 405 H564" class="arr"/>
+  <text x="586" y="412" class="s">decodebin → convert → resample</text>
+  <path d="M866 405 H920" class="arr"/>
+  <text x="942" y="412" class="s">ALSA default → speaker</text>
+  <text x="82" y="470" class="muted">the init hook launches playback in the background. the audio path uses the same ALSA default playback route as other media.</text>
+  <text x="82" y="498" class="muted">the stock boot.wav and an empty /data/quasar/data/no_boot_sound marker were both observed on this unit.</text>
+
+  <text x="54" y="590" class="muted">the exact effect of no_boot_sound was not established. the marker is left untouched; no startup sound has been installed.</text>
+</svg>
