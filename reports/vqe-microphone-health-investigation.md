@@ -486,3 +486,23 @@ Public documentation of the Quasar telemetry architecture describes a general ev
 ### Updated conclusion
 
 The detector is enabled, but there is currently no evidence that its result is exported through a named telemetry event, audio sender runtime override, D-Bus method, or retained log message. Do not infer that the detector is reporting healthy/unhealthy microphones. A supported vendor diagnostic interface or a firmware build with explicit detector-result logging is needed to read its verdict safely. No audio channel was opened, no audio was captured, no event was triggered, and no device setting was changed.
+
+
+## Cross-check against independent public Quasar/VQE reverse engineering (15 December 2026)
+
+A second public research repository, `celebeing/yastationd`, documents two distinct mechanisms relevant to microphone diagnostics:
+
+1. **Quasar BrokenMicDetector.** Its recovered contract describes a channel-consistency watchdog based on RMS ratios between microphone channels, not an absolute noise-floor or calibration test. On the separately examined Orion board, the config contains `rmsRatioThreshold = 0.8`, `rmsRatioExceededCount = 25`, and `sendAudioData = false`. The authors explicitly note that the ratio direction, comparison baseline, RMS window, and temporal cadence are not recovered. These Orion values must not be assumed to apply to Plum.
+2. **VQE health getters.** The public header declares:
+   - `YandexVqeC_GetOmniMicIndex(Vqe *, int *)`
+   - `YandexVqeC_GetMicHealthConfidences(Vqe *, const float **, size_t *)`
+
+   The public research describes these as getters on an already-created VQE instance. It does not provide a supported external handle to the live VQE object in this Plum firmware.
+
+The current Plum device's own `quasar.cfg` has only `"brokenMicDetector": { "enabled": true }`; it does not contain the Orion ratio/count/audio-report fields. Therefore the exact detector thresholds and whether diagnostic audio is enabled are unknown for this Plum build. Do not copy the Orion settings into Plum.
+
+The public VQE header and reconstructed ABI are from a different reverse-engineered build. The device's measured hashes for `maind` and `libyandex_evil.so` differ from the separately documented pinned Lite2 pair. The header is useful evidence of API shape, but it does not validate calling convention, object layout, symbol visibility, or binary compatibility on this device. No caller was built or executed.
+
+### Updated conclusion
+
+The most concrete new finding is that BrokenMicDetector is a relative channel-consistency check, while VQE health confidences and selected omni index are separate runtime outputs. Plum's configuration confirms only that the detector is enabled; its actual threshold settings and verdict remain unavailable. A live VQE handle and a build-matched ABI are still missing, so no direct getter call is justified. No firmware files or settings were changed.
