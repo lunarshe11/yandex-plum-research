@@ -213,3 +213,56 @@ No mapping or open file descriptor for `model_call.nnet` was observed in the ins
 
 The system clearly contains a dedicated VQE noise-reduction model and maps the expected inference and vendor libraries into Quasar processes. The available process snapshot does not prove that the specific `.nnet` model was active at that moment. Further confirmation would require VQE-specific runtime diagnostics or a controlled observation of model loading, neither of which was performed here.
 
+
+## Audio input channel graph and VQE observability (15 December 2026)
+
+The rotated Quasar log `maind.log.1` contains the startup event from `audio_input_configurer.cpp`:
+
+```text
+Required channels:
+  vqe_main:1
+  vqe_bnr:1
+  main_mic_sync:1
+
+Produced channels:
+  vqe_main:1
+  vqe_gain:1
+  vqe_bnr:1
+  raw_mic:2
+  main_mic_sync:1
+  feedback:1
+```
+
+The same startup sequence connects activation and counteractivation spotter models to `vqe_main`, `vqe_bnr`, and `main_mic_sync`. This confirms that the two raw microphone channels are represented as a two-channel input stream in the audio pipeline, while the speaker reference remains a separate `feedback` stream.
+
+This is a channel graph, not a physical wiring diagram: it does not identify which capsule or PDM input corresponds to each internal channel without a verified mapping.
+
+### Health telemetry search result
+
+A targeted search of the current and rotated Quasar daemon logs and `/tmp` found no emitted instances of:
+
+- `Microphone health confidences`
+- `Switched YandexVqe omni microphone index`
+- `HEALTHIEST_PERSISTENTLY`
+- explicit per-microphone health confidence values
+- explicit selected omni microphone index updates
+
+The VQE library contains strings for `YandexVqeC_GetMicHealthConfidences`, `YandexVqeC_GetOmniMicIndex`, and the healthiest-microphone chooser implementation. Their presence confirms that the library has corresponding API/implementation names, but does not show that Quasar exposes those values through a shell command or logs them at INFO level.
+
+The runtime configuration has `micChoosingConfig.mode: HEALTHIEST` and an empty `safetyMicChoosingConfigs` array. The lack of health telemetry in the available logs means the active chooser's decisions cannot currently be reconstructed from these log files.
+
+### Communication-mode gain distinction
+
+The same full VQE configuration has different gain and processing values by communication state:
+
+| Profile | Omni channel gain coefficient | Neural reducer | AGC |
+| --- | ---: | --- | --- |
+| `babyMonitorConfig` | 1.0 | disabled | disabled in VQE AGC |
+| `regularCallConfig` | 1.0 | enabled, TFLite / GTCRN | enabled |
+| `noCommunicationConfig` | 50.0 | disabled | disabled |
+
+The `50.0` value belongs to the no-communication profile, not the regular-call or baby-monitor profile. It must not be interpreted as a live microphone hardware gain setting. No profile or gain value was changed.
+
+### Updated conclusion
+
+The audio pipeline exposes two raw microphone channels to VQE and separate processed streams for wake-word/recognition consumers. The VQE library contains microphone-health and microphone-selection functionality, but the currently available Quasar logs do not expose its live scores or selection decisions. Further useful evidence would need to come from an existing supported diagnostic endpoint or a vendor-provided debug build; this investigation did not modify the binary, enable hidden interfaces, or change live audio settings.
