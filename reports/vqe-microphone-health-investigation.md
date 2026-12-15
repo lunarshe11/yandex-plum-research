@@ -438,3 +438,14 @@ The library contains the function-name string, but the firmware pair is not the 
 Do not deploy or preload `vqe_tap.so` on this device based only on the matching symbol string. It would create a live microphone-audio stream, and the firmware ABI is unverified. No files, environment variables, launch profiles, processes, or audio settings were changed.
 
 For the original goal, continue with passive signal-level diagnostics or obtain a matching vendor/debug interface for per-microphone health metrics. The VQE tap is not a substitute for those metrics.
+
+
+## Complete Quasar D-Bus object-tree check (15 December 2026)
+
+A read-only D-Bus enumeration found the system service names `ru.yandex.quasar` and `org.yandex.AudioMonitor`. Introspection of the Quasar service root returned only the standard D-Bus interfaces and one child path, `/ru`. Traversal of `/ru` and `/ru/yandex` led to `/ru/yandex/quasar`, whose only advertised child is `gatt`. No VQE, microphone-health, runtime-status, or telemetry object/interface is advertised in the Quasar object tree.
+
+The separate `org.yandex.AudioMonitor` root still returns an empty introspection node. Its known client exposes only the previously documented status read plus state-changing clear/fault-injection commands.
+
+### Result
+
+There is no advertised D-Bus route to `MicHealthConfidences` or `OmniMicIndex` on this firmware. The supported read-only ALSA monitor status remains the only discoverable audio diagnostic endpoint. The remaining VQE telemetry functions are internal library APIs without a verified external ABI or D-Bus bridge. No method that changes state was called.
