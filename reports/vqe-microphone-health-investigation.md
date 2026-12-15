@@ -411,3 +411,30 @@ The library contains the string `YandexVqeC_GetOutputChannelData`, but its hash 
 This identifies a concrete route to observe the *processed VQE output* without guessing the function name. It does not expose per-microphone health confidence, nor prove which raw microphone VQE selected. A short, consented signal-quality measurement of `vqe_0` could help distinguish a dead/quiet processed path from a working one, but it would not replace per-mic health telemetry.
 
 No tap, preload, profile change, service restart, or audio capture was performed on the device. Because the local library hash differs from the documented pinned build and the ABI is vendor-undocumented, the reference tap has not been installed or executed.
+
+
+## Review of the public v0.3.7 VQE tap source (15 December 2026)
+
+The source was reviewed directly at `engines/bridge/station/vqe_tap.c`. Correction to the earlier summary: the VQE function returns normalized float samples, but this tap does **not** forward float32. It converts the selected samples to signed 16-bit PCM (S16_LE), saturates values at the representable limits, maps NaN to zero, and sends short datagrams to a local Unix-domain socket. The source's startup diagnostic labels the stream `vqe_0`, type 6, index 0, 16 kHz, S16_LE.
+
+This is a live processed-microphone audio tap, not a health-statistics query. It is opt-in through the `ALICE_CAPTURE_SOCKET` environment variable. The tap does not expose the per-microphone health confidence array or the selected raw microphone index. It therefore would not directly answer the original per-mic health question.
+
+### Compatibility check against the public project's pinned Lite 2 build
+
+The v0.3.7 firmware classifier lists this known Lite 2 pair:
+
+- `maind`: `7d431541e2737a94f8499953204dbb1306877e0cf7d36170c4b1a9e19974ba14`
+- `libyandex_evil.so`: `fa7ad1544fe9ddfccedcf15acc031768345b0b8c7333bc1c0b47bc476dd4152f`
+
+The hashes measured on this device are different for both files:
+
+- local `maind`: `1435e46287b3c865e3beffdd3559af468b554e64bfef71df99cf3415be8624ef`
+- local `libyandex_evil.so`: `9b64c52f75b30824f37cc1f41a9f0b5a2f1e354c37f834688bd9b4039d3f314e`
+
+The library contains the function-name string, but the firmware pair is not the public project's pinned Lite 2 build. The source's function prototype and symbol name are therefore not enough to certify ABI compatibility on this device. The public project's own firmware policy classifies an unlisted pair as unverified.
+
+### Decision
+
+Do not deploy or preload `vqe_tap.so` on this device based only on the matching symbol string. It would create a live microphone-audio stream, and the firmware ABI is unverified. No files, environment variables, launch profiles, processes, or audio settings were changed.
+
+For the original goal, continue with passive signal-level diagnostics or obtain a matching vendor/debug interface for per-microphone health metrics. The VQE tap is not a substitute for those metrics.
