@@ -449,3 +449,24 @@ The separate `org.yandex.AudioMonitor` root still returns an empty introspection
 ### Result
 
 There is no advertised D-Bus route to `MicHealthConfidences` or `OmniMicIndex` on this firmware. The supported read-only ALSA monitor status remains the only discoverable audio diagnostic endpoint. The remaining VQE telemetry functions are internal library APIs without a verified external ABI or D-Bus bridge. No method that changes state was called.
+
+
+## Built-in BrokenMicDetector configuration on the current Plum device (15 December 2026)
+
+A read-only inspection of the live `/system/vendor/quasar/quasar.cfg` confirms:
+
+- `audiod.audioDevice.vqe.type = "yandex"`
+- VQE preset is `plum`
+- input rate is 48 kHz; output rate is 16 kHz
+- `micChannels = 2`, `spkChannels = 1`
+- main processed channel is `vqe_0`
+- `brokenMicDetector.enabled = true`
+- `audiosender.availableChannels` and `dumpingChannels` include `raw_mic_0`, `raw_mic_1`, `raw_spk_0`, `vqe_0`, and `vqe_bnr`
+
+The same configuration contains no additional BrokenMicDetector thresholds or per-microphone health getter settings. A read-only search of the current Quasar config, daemon logs, and temporary logs found no detector event/config records. The detector is enabled in the stock config, but this inspection does not establish whether it has recently run or whether either microphone was classified as broken.
+
+The community voice-pipeline documentation independently describes `brokenMicDetector` as monitoring microphone RMS, distinct from the VQE API's `GetMicHealthConfidences` and `GetOmniMicIndex`. This suggests two separate diagnostic layers: a detector based on raw-channel level and VQE's internal health/selection state. No public callable interface for the latter was found.
+
+### Current conclusion
+
+The device already has the built-in broken-microphone detector enabled and exposes both raw microphone channels to the internal audio sender, but no detector result is currently visible in the retained logs or through D-Bus. The best remaining evidence source is a supported Quasar diagnostic/event export for BrokenMicDetector; the VQE health getters still lack a verified ABI on this firmware. No detector was force-started, no settings were changed, and no audio was captured.
