@@ -295,3 +295,30 @@ There are now two separate candidate diagnostic mechanisms:
 2. Quasar's `BrokenMicDetector`, whose control and event strings exist in `maind`, but whose invocation interface and current state remain unverified.
 
 The second path is the more promising next read-only investigation because it is explicitly designed to report broken-microphone detection events. The next step should be identifying its existing capability/configuration wiring from shipped metadata or logs, without triggering a forced run or changing microphone state.
+
+
+## Built-in ALSA diagnostics and BrokenMicDetector follow-up (15 December 2026)
+
+A read-only inspection of the shipped diagnostic configuration found a separate ALSA stream monitor:
+
+- Daemon: `/usr/bin/alsa-audio-monitord`
+- Init script: `/etc/init.d/S47alsa-audio-monitor`
+- Runtime thresholds: `/etc/alsa-audio-diagnostics.conf`
+- Plum channel profile: `/etc/alsa-audio-diagnostics/devices/plum.json`
+
+The Plum profile labels capture channel 0 as `raw_mic_0`, channel 1 as `raw_mic_1`, and channel 2 as `raw_spk_0` with role `feedback`. It also defines stereo playback channels. This confirms that the built-in ALSA monitor is configured to distinguish the two microphones from the speaker-reference channel. Its thresholds cover playback/feedback activity, incident and recovery durations, history, and reporting period; they are not VQE health-confidence values.
+
+The init script starts the monitor with the Plum profile and runtime configuration. No separate `vqe-diagnostics`, `yandex-vqe-dump`, or similarly named command was found in the standard command paths inspected.
+
+A focused search of current and rotated Quasar logs plus the usual temporary/log directories found no `BrokenMicDetector` messages, no broken-mic detected/not-detected events, and no `micRms` event records. A narrow search of shipped Quasar and system metadata also found no matching standalone detector configuration file. The binary contains strings for start/stop forced detection, config updates, enable/disable, and detected/not-detected events, but the control transport and configuration source remain unidentified.
+
+### Updated diagnostic conclusion
+
+There are at least two distinct diagnostic layers:
+
+1. ALSA audio monitor: configured and running as a stream-level monitor, with separate raw microphone and speaker-feedback channel labels. It can provide signal/activity evidence, but it does not expose VQE's internal health-confidence array.
+2. Quasar BrokenMicDetector: implementation strings indicate a detector with forced-run controls and event reporting, but no current event evidence or supported invocation interface was found.
+
+The VQE library also contains `YandexVqeC_GetMicHealthConfidences` and `YandexVqeC_GetOmniMicIndex`, but their exported runtime values remain unavailable. No hidden command was invoked, no detector run was triggered, and no configuration, microphone state, ALSA control, or service was changed.
+
+The next safe avenue would be to inspect the documented D-Bus policy/interface for the already-running ALSA diagnostics service and any vendor capability metadata, rather than calling undocumented detector controls or directly invoking internal VQE functions.
