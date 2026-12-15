@@ -377,3 +377,14 @@ No matching VQE diagnostic D-Bus service was present in the system bus name list
 The function-name inventory is not sufficient to call the VQE API safely. Its C ABI signatures, object lifetime requirements, thread-affinity rules, and whether the active VQE instance can be accessed without interfering with audio processing remain unknown. No functions were called and no process memory was modified.
 
 The most promising next step is to identify the vendor's exact header/debug symbols or an existing Quasar telemetry export that consumes `DspClient_PullSingleTelemetryEvent`. Until those are found, direct invocation or runtime injection would be speculative and is not justified.
+
+
+## Header/debug-symbol search (15 December 2026)
+
+A targeted read-only search across `/system`, `/usr`, `/opt`, and `/bkupgrade/data/quasar` found no VQE C/C++ headers, VQE-specific debug-symbol files, or separate microphone-health diagnostic package. The only VQE-related files found by the filename search were the active noise-reducer model and its metadata under `/system/vendor/quasar/vqe_models/noise_reducer/`.
+
+A search of the retained Quasar daemon logs and `/tmp` found no references to `PullSingleTelemetryEvent`, `GetRuntimeStatus`, `averageHealthConfidence`, `GetMicHealthConfidences`, `omniMicIndex`, or degradation-mode history. Thus there is currently no on-device evidence that these internal telemetry values are being exported to the existing logs.
+
+### Conclusion
+
+The on-device filesystem does not contain the headers or debug artifacts needed to establish a safe ABI for the VQE telemetry functions. The function names alone are insufficient to construct a reliable caller. The safe investigation path is now limited to obtaining the matching vendor SDK/debug package or locating an officially supported diagnostic interface; guessed calls into the live audio process are not appropriate.
