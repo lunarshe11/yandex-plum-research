@@ -156,3 +156,60 @@ The data does **not** yet establish whether the underlying fault is in a microph
 - No PDM registers, clock settings, microphone routing, or VQE parameters changed.
 - No Quasar daemon was restarted.
 - No firmware or proprietary model binary is included in this repository.
+
+## Additional runtime inspection (15 December 2026)
+
+A second read-only inspection checked the VQE log destination, model directory, process mappings, and open file descriptors.
+
+### VQE logging backend
+
+The runtime configuration contains:
+
+- `loggingConfig.logBackend: HANDLER`
+- `loggingConfig.logLevel: INFO`
+- `loggingConfig.filePath: /tmp/yvqe.log`
+
+At inspection time, `/tmp/yvqe.log` did not exist. Because the selected backend is `HANDLER`, the configured file path should not be assumed to be the active output destination. The available evidence is consistent with VQE messages being routed through the Quasar logging handler. This does not establish whether a file backend can be selected in another runtime profile.
+
+### Model and library inventory
+
+The VQE model directory contains:
+
+| File | Size |
+| --- | ---: |
+| `/system/vendor/quasar/vqe_models/noise_reducer/model_call.nnet` | 341,408 bytes |
+| `/system/vendor/quasar/vqe_models/noise_reducer/model_call_meta.json` | 78 bytes |
+
+The metadata identifies the model version as:
+
+```text
+VQE-1982_2025_12_23_tuning_random_preset_nr_prod_like_ref_2
+```
+
+SHA-256 values observed on the device:
+
+| File | SHA-256 |
+| --- | --- |
+| `model_call.nnet` | `7b0a01e17194a1fe824d41b815830342a8a001dfe86c464bf4c08325a00a7d0f` |
+| `model_call_meta.json` | `ca0b84854298b98d6a26616e36f711af1fab9c8599af4585061f4c84b5c6e616` |
+
+These hashes identify the inspected files; they do not establish provenance or compatibility with other firmware builds.
+
+### Loaded libraries and process evidence
+
+The `platformd` process (PID observed as `3415`) and `mediad` (PID observed as `2318`) both mapped:
+
+- `/system/vendor/quasar/libs/libyandex_evil.so`
+- `/system/vendor/quasar/libs/libtflite.so`
+- `/usr/lib/alsa-lib/libasound_module_pcm_audio_metrics.so`
+
+This confirms that these shared libraries were mapped into both processes at inspection time. It does not by itself prove which VQE routines were active or which model was executing.
+
+The inspected `platformd` file descriptors included the spotter recognizer and two spotter-related TFLite models under Quasar data. These are speech-spotter assets and should not be confused with the separate `noise_reducer/model_call.nnet` VQE asset.
+
+No mapping or open file descriptor for `model_call.nnet` was observed in the inspected process snapshots. The model may be loaded through another mechanism, read and closed after initialization, or not loaded in that process snapshot. Therefore its active in-memory use remains **unconfirmed**.
+
+### Updated interpretation
+
+The system clearly contains a dedicated VQE noise-reduction model and maps the expected inference and vendor libraries into Quasar processes. The available process snapshot does not prove that the specific `.nnet` model was active at that moment. Further confirmation would require VQE-specific runtime diagnostics or a controlled observation of model loading, neither of which was performed here.
+
