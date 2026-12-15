@@ -1,211 +1,212 @@
-# yandex plum research
+# Yandex Plum Research
 
-![platform](https://img.shields.io/badge/platform-plum-6655cc?style=flat-square)
-![architecture](https://img.shields.io/badge/arch-aarch64-333333?style=flat-square)
-![kernel](https://img.shields.io/badge/kernel-4.9.113-333333?style=flat-square)
-![status](https://img.shields.io/badge/status-active-2f8f5b?style=flat-square)
+<p align="center">
+  <img src="https://img.shields.io/badge/device-Station%20Lite%202-6655cc?style=for-the-badge" alt="Station Lite 2">
+  <img src="https://img.shields.io/badge/platform-Plum-20232a?style=for-the-badge" alt="Plum">
+  <img src="https://img.shields.io/badge/architecture-AArch64-34495e?style=for-the-badge" alt="AArch64">
+  <img src="https://img.shields.io/badge/kernel-4.9.113-34495e?style=for-the-badge" alt="Linux 4.9.113">
+</p>
 
-field notes and experiments on a rooted yandex station lite 2 based on the plum platform.
+**A technical field notebook for a rooted Yandex Station Lite 2 (Plum EVT2).**
 
-this repository tracks the device as it is running. reports separate direct observations from assumptions and open questions. prose stays lowercase while paths, command names, and upstream identifiers keep their original spelling.
+This repository documents the hardware, Linux userspace, Quasar services, audio pipeline, VQE behavior, peripheral control, firmware observations, and reversible customizations of one test device. It is an evidence-led research project, not a firmware distribution.
 
-> current target: **Yandex Plum EVT2**
->
-> previously verified device hostname: `AliceUwU`
->
-> bluetooth identity: `AliceUwU-BT`
->
-> last full system survey: **14 december 2026**
+> **Research target** · Yandex Plum EVT2  
+> **Observed hostname** · `AliceUwU`  
+> **Observed firmware** · `0.376.1.33.4897198758.20261127.140.EXP`  
+> **Last consolidated review** · 15 December 2026
 
-## at a glance
+---
 
-| component | observed configuration |
-| --- | --- |
-| platform | plum / amlogic axg |
-| board | Yandex Plum EVT2 |
-| firmware | `0.376.1.33.4897198758.20261127.140.EXP` |
-| kernel | `Linux 4.9.113` |
-| architecture | aarch64 |
-| cpu | 4 cores, up to 1.20 ghz |
-| memory | 237.78 MiB total |
-| root filesystem | UBIFS read-only after boot |
-| persistent data | `/bkupgrade/data` |
+## Project map
 
-## custom work
-
-| feature | implementation | state |
+| Domain | What is documented | Entry point |
 | --- | --- | --- |
-| cpu temperature clock | `cpu-clock.sh`, two digits and degree indicator, 0.5 s refresh | verified |
-| static rgb ring | red ring 1, green ring 2, blue ring 3 at brightness 255 | verified |
-| shell prompt | green `AliceUwU` prompt with blue working directory | verified |
-| fastfetch | local logo and jsonc configuration | verified |
-| bluetooth identity | `AliceUwU-BT`, phone connection using SBC | verified |
-| locale hostname cleanup | remove `device_id` suffix; set arabic locale names to `Yasmina-lite` | documented, pending live verification |
+| Platform | Board identity, kernel, storage and hardware inventory | [Device baseline](reports/device-baseline.md) |
+| Runtime | Quasar launcher, daemon roles and logging boundaries | [Quasar architecture](reports/quasar-architecture.md) |
+| Audio | ALSA capture map, VQE profiles, signal path and model assets | [Audio stack and VQE](reports/audio-stack-and-vqe.md) |
+| Microphone diagnostics | BrokenMicDetector, protobuf schema, config uncertainty and privacy | [Broken mic detector](reports/broken-mic-detector.md) |
+| Configuration | Local defaults, runtime sync model and safe inspection boundaries | [Configuration and privacy](reports/configuration-sync-and-privacy.md) |
+| Research tracking | Evidence coverage, compatibility fingerprints and next questions | [Status and roadmap](reports/research-status-and-roadmap.md) |
+| Peripherals | Display, LEDs, clock animations and hardware mapping | [LED hardware map](reports/led-hardware-mapping.md) |
+| Connectivity | Bluetooth and wireless hardware | [Bluetooth](reports/bluetooth.md) |
+| Firmware | OTA metadata and update observations | [OTA report](reports/ota-server.md) |
 
-the cpu display uses the IS31FL3236 at I2C `0-003f`. the ring uses the AW9110 at I2C `1-005b`. see the [custom display report](reports/custom-display-and-rgb-ring.md) and [LED hardware map](reports/led-hardware-mapping.md).
+## Device snapshot
 
-## hostname and bluetooth identity
-
-the previously verified active hostname is `AliceUwU`. the requested locale configuration is:
-
-| locale | intended name |
+| Property | Observed value |
 | --- | --- |
-| `RU_RU` | retain the original yandex-branded default; exact value pending capture |
-| `SA_AR` | `Yasmina-lite` |
-| `EG_AR` | `Yasmina-lite` |
+| Platform / board | Yandex Plum EVT2 |
+| SoC family | Amlogic AXG |
+| Architecture | AArch64 |
+| Userspace | Buildroot 2020.02.1 |
+| Kernel | Linux 4.9.113 |
+| CPU | 4 cores, up to 1.20 GHz |
+| Memory | Approximately 237.78 MiB |
+| Root filesystem | UBIFS, normally read-only after boot |
+| Persistent data | `/bkupgrade/data` |
+| ALSA card | `AML-AUGESOUND` |
 
-the requested startup-script cleanup is to remove the `device_id` suffix from the constructed `HOSTNAME` in `/etc/init.d/S00hostname`, without changing the existing locale-selection logic.
+These values describe the inspected unit and firmware state. They should not be assumed to apply to every Station Lite 2 hardware revision or firmware build. See [device baseline](reports/device-baseline.md) and [hardware inventory](reports/hardware-inventory.md).
 
-the bluetooth name and alias are `AliceUwU-BT`. hostname and bluetooth identity are separate settings.
+## System architecture
 
-the locale hostname edits are documented as requested, not claimed as applied. see [hostname and bluetooth identity](reports/hostname-and-bluetooth-identity.md) for the full details and reboot verification checklist.
+The observed runtime is launched by `quasar_launcher2` and includes separate processes such as `platformd`, `mediad`, `updatesd`, `telemetry`, and `fluent-bitd`. The process inventory and known responsibilities are summarized below; this is not a complete IPC map.
 
-## diagrams
-
-### board and peripherals
-
-![plum hardware map](assets/plum-hardware-map.svg)
-
-[open hardware map](assets/plum-hardware-map.svg)
-
-### audio routing
-
-![plum audio routing](assets/plum-audio-routing.svg)
-
-[open audio routing diagram](assets/plum-audio-routing.svg)
-
-### startup chime
-
-![plum startup sound flow](assets/plum-startup-sound.svg)
-
-[open startup sound diagram](assets/plum-startup-sound.svg)
-
-## fastfetch snapshot
-
-Fastfetch 2.70.0 was run on the device with the logo disabled.
-
-```text
-OS       Buildroot 2020.02.1 aarch64
-Host     Yandex Plum EVT2
-Kernel   Linux 4.9.113
-CPU      axg (4) @ 1.20 GHz
-Memory   97.72 MiB / 237.78 MiB (41%)
-Swap     Disabled
-Disk (/) 56.24 MiB / 64.84 MiB (87%) [Read-only]
+```mermaid
+flowchart TD
+    A[quasar_launcher2] --> B[platformd]
+    A --> C[mediad]
+    A --> D[updatesd]
+    A --> E[telemetry]
+    A --> F[fluent-bitd]
+    B --> G[Voice and Alice capabilities]
+    B --> H[VQE and microphone state]
+    C --> I[GStreamer and ALSA]
+    H --> J[Speech processing]
+    I --> K[Speaker output]
 ```
 
-run the same logo-free view with:
+See [Quasar architecture](reports/quasar-architecture.md) for process-level observations and limitations.
 
-```sh
-/data/opt/bin/fastfetch --logo none \\
-  --structure os:host:kernel:uptime:shell:terminal:cpu:memory:swap:disk
-```
+## Audio and microphone research
 
-see [fastfetch and system stats](reports/fastfetch-and-system-stats.md) for the full snapshot and `/proc/meminfo` values.
+The tested unit exposes a multichannel ALSA capture path. The current VQE profile reports a dual-microphone layout (`DUAL_D425`) and `HEALTHIEST` selection mode. The configured channel map distinguishes two microphone channels from a speaker-feedback reference channel.
 
-## custom sounds
+The BrokenMicDetector investigation has identified:
 
-the firmware includes GStreamer in `maind`. a local file can be played through the ALSA default route:
+- a local firmware setting with `brokenMicDetector.enabled: true`;
+- detector and logger strings in the installed `maind` binary;
+- a runtime configuration subscription handler;
+- a public `TYPE_BROKEN_MIC_INFO` protobuf schema containing RMS-ratio and verdict fields;
+- an audio payload field in that same schema.
 
-```sh
-cd /system/vendor/quasar
-LD_LIBRARY_PATH=/system/vendor/quasar:libs ./maind --gst-launch \\
-  "filesrc location=/data/sounds/chime.mp3 ! decodebin ! audioconvert ! audioresample ! alsasink"
-```
+**Important unresolved point:** the effective Plum runtime value of `sendAudioData` has not been established. Public values from other Yandex models are not evidence of the Plum runtime setting. The message schema can carry audio, so it must not be treated as a metadata-only diagnostic channel.
 
-the optional startup-chime init example is in [`examples/S98chime.example`](examples/S98chime.example). it is documentation only and has not been installed on the device. see [custom sounds and boot chime](reports/custom-sounds-and-boot-chime.md) before using it.
+Read the detailed reports: [Audio stack and VQE](reports/audio-stack-and-vqe.md) · [BrokenMicDetector](reports/broken-mic-detector.md) · [Configuration and privacy](reports/configuration-sync-and-privacy.md) · [Full VQE investigation](reports/vqe-microphone-health-investigation.md).
 
-## ota mirror
+## Hardware and audio diagrams
 
-the supplied Plum OTA mirror is [`http://144.76.194.29:62891/`](http://144.76.194.29:62891/) with the [Plum directory](http://144.76.194.29:62891/plum/). a sample `metadata.json` is in [`examples/metadata.json.example`](examples/metadata.json.example). requests to the mirror timed out during the last availability check, so the manifest is recorded as user-supplied and unverified.
+### Board and peripherals
 
-the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` and marks it critical. no OTA was downloaded or installed. read [the OTA report](reports/ota-server.md) before using the mirror.
+![Plum hardware map](assets/plum-hardware-map.svg)
 
-## research reports
+[Open hardware map](assets/plum-hardware-map.svg)
 
-### device and firmware
+### Audio routing
 
-- [device baseline](reports/device-baseline.md)
-- [hardware inventory](reports/hardware-inventory.md)
-- [live system survey](reports/live-system-survey.md)
-- [system changes](reports/system-changes.md)
-- [hostname and bluetooth identity](reports/hostname-and-bluetooth-identity.md)
+![Plum audio routing](assets/plum-audio-routing.svg)
+
+[Open audio routing diagram](assets/plum-audio-routing.svg)
+
+### Startup sound flow
+
+![Startup sound flow](assets/plum-startup-sound.svg)
+
+[Open startup sound diagram](assets/plum-startup-sound.svg)
+
+## Customizations and experiments
+
+The repository also tracks device customizations and experiments, including:
+
+- CPU temperature clock display;
+- static RGB ring control;
+- shell prompt and Fastfetch configuration;
+- Bluetooth naming;
+- display segments and clock animations;
+- custom sound playback and an optional startup-chime example.
+
+The reports distinguish a change that was applied and observed from a proposal or reboot-pending change. Examples are not automatically installed on the device. Review the relevant report before using any script.
+
+## Report index
+
+### Platform and runtime
+
+- [Device baseline](reports/device-baseline.md)
+- [Hardware inventory](reports/hardware-inventory.md)
+- [Live system survey](reports/live-system-survey.md)
+- [Quasar architecture](reports/quasar-architecture.md)
+- [System changes](reports/system-changes.md)
+- [Fastfetch and system statistics](reports/fastfetch-and-system-stats.md)
+
+### Audio and voice
+
+- [Audio routing](reports/audio-routing.md)
+- [Audio stack and VQE](reports/audio-stack-and-vqe.md)
+- [VQE microphone-health investigation](reports/vqe-microphone-health-investigation.md)
+- [BrokenMicDetector and protocol](reports/broken-mic-detector.md)
+- [Configuration sync and privacy](reports/configuration-sync-and-privacy.md)
+- [Text input and voice output](reports/text-input-and-voice-output.md)
+- [Custom sounds and boot chime](reports/custom-sounds-and-boot-chime.md)
+
+### Firmware and connectivity
+
 - [OTA server and metadata](reports/ota-server.md)
+- [Bluetooth configuration](reports/bluetooth.md)
+- [Wireless hardware](reports/wireless-hardware.md)
+- [Hostname and Bluetooth identity](reports/hostname-and-bluetooth-identity.md)
 
-### audio and bluetooth
+### Display and shell
 
-- [audio routing](reports/audio-routing.md)
-- [VQE and microphone health investigation](reports/vqe-microphone-health-investigation.md)
-- [text input and voice output](reports/text-input-and-voice-output.md)
-- [custom sounds and boot chime](reports/custom-sounds-and-boot-chime.md)
-- [bluetooth configuration](reports/bluetooth.md)
-- [wireless hardware identification](reports/wireless-hardware.md)
-
-### display and shell
-
-- [stock clock animations](reports/stock-clock-animations.md)
-- [custom display and rgb ring](reports/custom-display-and-rgb-ring.md)
+- [Stock clock animations](reports/stock-clock-animations.md)
+- [Custom display and RGB ring](reports/custom-display-and-rgb-ring.md)
 - [LED hardware mapping](reports/led-hardware-mapping.md)
-- [display and led experiments](reports/display-and-leds.md)
-- [shell and fastfetch](reports/shell-and-fastfetch.md)
-- [fastfetch and system stats](reports/fastfetch-and-system-stats.md)
+- [Display and LED experiments](reports/display-and-leds.md)
+- [Shell and Fastfetch](reports/shell-and-fastfetch.md)
 
-### experiment log
+### Research management
 
-- [experiments and open items](experiments/README.md)
+- [Research status and roadmap](reports/research-status-and-roadmap.md)
+- [Experiments and open items](experiments/README.md)
 
-## repository layout
+## Repository structure
 
 ```text
 .
 ├── README.md
-├── assets
-│   ├── plum-audio-routing.svg
-│   ├── plum-hardware-map.svg
-│   └── plum-startup-sound.svg
-├── examples
-│   ├── S98chime.example
-│   └── metadata.json.example
-├── reports
-│   ├── clock-animations.md
-│   ├── audio-routing.md
-│   ├── bluetooth.md
-│   ├── custom-display-and-rgb-ring.md
-│   ├── custom-sounds-and-boot-chime.md
-│   ├── device-baseline.md
-│   ├── display-and-leds.md
-│   ├── fastfetch-and-system-stats.md
-│   ├── hardware-inventory.md
-│   ├── hostname-and-bluetooth-identity.md
-│   ├── led-hardware-mapping.md
-│   ├── live-system-survey.md
-│   ├── ota-server.md
-│   ├── shell-and-fastfetch.md
-│   ├── system-changes.md
-│   ├── text-input-and-voice-output.md
-│   ├── vqe-microphone-health-investigation.md
-│   └── wireless-hardware.md
-├── scripts
-│   └── play-clock-animation.sh
-└── experiments
-    └── README.md
+├── assets/                 # SVG hardware and signal-flow diagrams
+├── examples/               # Reference examples; not auto-installed
+├── experiments/            # Experiment log and pending work
+├── reports/                # Device-specific technical reports
+├── scripts/                # Utility scripts
+└── tools/                  # Supporting utilities
 ```
 
-## evidence and scope
+## Evidence policy
 
-- live shell output takes priority over generic documentation.
-- screenshots confirm only what is visible in them.
-- command execution does not prove that a change survived reboot.
-- untested behavior stays marked as pending.
-- no passwords, private keys, pairing secrets, local ip addresses, or account tokens belong in this repository.
-- no firmware binaries or proprietary system components are mirrored here.
+Every technical claim should be understood in one of four categories:
 
-## references
+| Label | Meaning |
+| --- | --- |
+| **Observed** | Read directly from the tested device or its logs |
+| **Public source** | Found in an upstream repository, schema or documentation |
+| **Inferred** | A plausible interpretation that still needs direct confirmation |
+| **Unknown** | Not established by available evidence |
 
-- [hackalice.me](https://hackalice.me/)
-- [plum device profile](https://hackalice.me/devices/station-lite2/)
-- [quasar architecture](https://hackalice.me/internals/architecture/)
-- [own sounds and startup chime](https://hackalice.me/recipes/sounds/)
-- [voice path](https://hackalice.me/internals/voice/)
-- [yse package manager](https://hackalice.me/packages/)
-- [led patterns](https://hackalice.me/recipes/led/)
+A mapped library does not prove that a function is active. A string in a binary does not prove that a code path executes. A local configuration file does not necessarily reveal the effective runtime configuration. A successful command does not prove persistence after reboot.
+
+## Safety and privacy
+
+- Do not collect microphone audio as part of health diagnostics.
+- Do not dump audio-bearing protobuf messages or payload fields.
+- Do not extract account tokens, pairing secrets, private keys or session credentials.
+- Do not guess undocumented function ABIs or invoke hidden controls.
+- Do not modify firmware, OTA endpoints or server configuration as a diagnostic shortcut.
+- Prefer read-only inspection and public source material.
+- Do not publish private network addresses or device credentials.
+
+## External references
+
+- [Plum device profile](https://hackalice.me/devices/station-lite2/)
+- [Quasar architecture](https://hackalice.me/internals/architecture/)
+- [Voice path](https://hackalice.me/internals/voice/)
+- [Sounds and startup chime](https://hackalice.me/recipes/sounds/)
+- [YSE package manager](https://hackalice.me/packages/)
+- [LED patterns](https://hackalice.me/recipes/led/)
+- [Plum documentation repository](https://github.com/Thedamem/plum-doc)
+- [Public Yandex source-tree index](https://github.com/ljvblfz/yandex_source_tree)
+- [VQE tap reference project](https://github.com/rison1337/Alisa-ChatGPT-voice-assistant/tree/v0.3.7)
+
+---
+
+<sub>Research notes for one test unit. Hardware revisions and firmware releases may differ. Last consolidated review: 2026-12-15.</sub>
