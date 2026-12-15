@@ -97,7 +97,7 @@ Disk (/) 56.24 MiB / 64.84 MiB (87%) [Read-only]
 run the same logo-free view with:
 
 ```sh
-/data/opt/bin/fastfetch --logo none \
+/data/opt/bin/fastfetch --logo none \\
   --structure os:host:kernel:uptime:shell:terminal:cpu:memory:swap:disk
 ```
 
@@ -109,7 +109,7 @@ the firmware includes GStreamer in `maind`. a local file can be played through t
 
 ```sh
 cd /system/vendor/quasar
-LD_LIBRARY_PATH=/system/vendor/quasar:libs ./maind --gst-launch \
+LD_LIBRARY_PATH=/system/vendor/quasar:libs ./maind --gst-launch \\
   "filesrc location=/data/sounds/chime.mp3 ! decodebin ! audioconvert ! audioresample ! alsasink"
 ```
 
@@ -135,6 +135,7 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 ### audio and bluetooth
 
 - [audio routing](reports/audio-routing.md)
+- [VQE and microphone health investigation](reports/vqe-microphone-health-investigation.md)
 - [text input and voice output](reports/text-input-and-voice-output.md)
 - [custom sounds and boot chime](reports/custom-sounds-and-boot-chime.md)
 - [bluetooth configuration](reports/bluetooth.md)
@@ -181,7 +182,8 @@ the supplied manifest advertises version `0.379.1.10.4923759374.20261207.143` an
 │   ├── ota-server.md
 │   ├── shell-and-fastfetch.md
 │   ├── system-changes.md
-  │   ├── text-input-and-voice-output.md
+│   ├── text-input-and-voice-output.md
+│   ├── vqe-microphone-health-investigation.md
 │   └── wireless-hardware.md
 ├── scripts
 │   └── play-clock-animation.sh
