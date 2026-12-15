@@ -470,3 +470,19 @@ The community voice-pipeline documentation independently describes `brokenMicDet
 ### Current conclusion
 
 The device already has the built-in broken-microphone detector enabled and exposes both raw microphone channels to the internal audio sender, but no detector result is currently visible in the retained logs or through D-Bus. The best remaining evidence source is a supported Quasar diagnostic/event export for BrokenMicDetector; the VQE health getters still lack a verified ABI on this firmware. No detector was force-started, no settings were changed, and no audio was captured.
+
+
+## Follow-up: audio sender runtime config and event routing (15 December 2026)
+
+A further read-only check on the device found:
+
+- The configured runtime path `${DATA}/data/audiosender.json` is absent at both checked data roots (`/bkupgrade/data/quasar/data/audiosender.json` and `/data/quasar/data/audiosender.json`). This does not prove the sender is inactive; it means no runtime override file was available at those paths.
+- The stock `quasar.cfg` advertises `raw_mic_0`, `raw_mic_1`, `raw_spk_0`, `vqe_0`, and `vqe_bnr` as audio sender channels, and lists `vqe_0` / `vqe_bnr` as SpeechKit log channels.
+- The telemetry event allowlist contains `audioDeviceStats` and `VqeOnDspRestarted`, but no named `BrokenMicDetector`, `brokenMic`, or `micRms` event was found in the inspected config.
+- A search of retained Quasar daemon logs again found no `BrokenMicDetector`, broken-mic, or detector-send-failure records.
+
+Public documentation of the Quasar telemetry architecture describes a general event pipeline from daemon roles through local IPC to the telemetry process, plus a separate Fluent Bit log pipeline. It does not document a BrokenMicDetector-specific event or establish that detector results are uploaded. The device's own config/log evidence likewise does not identify a detector-result destination.
+
+### Updated conclusion
+
+The detector is enabled, but there is currently no evidence that its result is exported through a named telemetry event, audio sender runtime override, D-Bus method, or retained log message. Do not infer that the detector is reporting healthy/unhealthy microphones. A supported vendor diagnostic interface or a firmware build with explicit detector-result logging is needed to read its verdict safely. No audio channel was opened, no audio was captured, no event was triggered, and no device setting was changed.
