@@ -322,3 +322,33 @@ There are at least two distinct diagnostic layers:
 The VQE library also contains `YandexVqeC_GetMicHealthConfidences` and `YandexVqeC_GetOmniMicIndex`, but their exported runtime values remain unavailable. No hidden command was invoked, no detector run was triggered, and no configuration, microphone state, ALSA control, or service was changed.
 
 The next safe avenue would be to inspect the documented D-Bus policy/interface for the already-running ALSA diagnostics service and any vendor capability metadata, rather than calling undocumented detector controls or directly invoking internal VQE functions.
+
+
+## ALSA AudioMonitor D-Bus interface (15 December 2026)
+
+The system D-Bus policy identifies the service as `org.yandex.AudioMonitor`, with object path `/org/yandex/AudioMonitor` and interface `org.yandex.AudioMonitor1`. The shipped client `/usr/bin/alsa-audio-monitorctl` exposes these commands:
+
+- `status` → D-Bus method `GetStatus` (read-only)
+- `clear` → `ClearFault`
+- `zero` → `SetFault`
+- `zero-chunks` → `SetFaultChunks`
+
+The last two commands are explicitly fault-injection controls. They were not invoked. The `clear` operation was also not invoked.
+
+A read-only `status` request returned:
+
+- `incidentActive: false`
+- `playbackActive: false`
+- `badChunks: 0`
+- `recoveryChunks: 0`
+- `faultMode: 0`
+- `faultChannelMask: 0`
+- `faultInjectionId: 0`
+
+The service's standard D-Bus Introspectable method returned an empty node, so it does not publish an introspection description. The client binary nevertheless reveals the exact method names above.
+
+### Interpretation and limits
+
+The monitor's current state reports no active incident and no active fault injection. This is a stream-monitor status, not proof that either microphone is healthy. It does not expose VQE's per-microphone health-confidence values or the selected VQE omni-microphone index.
+
+The monitor's `status` method is a safe read-only diagnostic endpoint. The remaining client commands include explicit fault-injection operations and must not be used as ordinary microphone tests. No fault was injected, no state was cleared, and no service or audio setting was changed.
