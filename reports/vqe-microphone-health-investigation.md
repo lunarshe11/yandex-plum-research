@@ -599,3 +599,27 @@ Observed:
 The local firmware default enables the detector, but does not disclose its audio-data policy or thresholds. The persisted user config search did not reveal a text override. This still does not establish the *effective runtime* value: server-synchronized configuration may be merged in memory or stored in a non-text/binary representation. Therefore `sendAudioData` remains unknown on this Plum device.
 
 No files were changed, no services restarted, and no audio was captured. A safe metadata-only diagnostic endpoint has not been identified.
+
+
+## On-device binary string cross-check: detector wiring (15 December 2026)
+
+A read-only `strings` inspection of the installed `/system/vendor/quasar/maind` found additional symbols and diagnostic strings:
+- `BrokenMicLogger::onAudioData(shared_ptr<NSpeechKit::CompositeSoundBuffer>)`
+- `BrokenMicConfigHandler::subscribeOnConfig(ConfigCapability*)`
+- `BrokenMicInfoLogger`
+- `sendAudioData`, `rmsRatioThreshold`, `rmsRatioExceededCount`
+- `Sending broken mic detected event` / `Sending broken mic not detected event`
+- `Fail to send broken mic detector audio data`
+- `TYPE_BROKEN_MIC_INFO`
+
+This strengthens two architectural conclusions:
+1. The detector/logger path receives audio-buffer callbacks internally (`CompositeSoundBuffer`); this is not a metadata-only subsystem at its input boundary.
+2. A dedicated config handler subscribes to Quasar's `ConfigCapability`, so detector settings may be updated from the runtime configuration system after startup. This is consistent with server-synchronized configuration potentially overriding local defaults.
+
+What this does **not** prove:
+- It does not reveal the current effective value of `sendAudioData`.
+- It does not prove that the logger serializes or transmits audio when the flag is false.
+- It does not identify the exact config source/value at runtime, nor the transport destination.
+- It does not justify calling forced-run controls or intercepting `TYPE_BROKEN_MIC_INFO`.
+
+The existing Quasar logs contained no matching detector/config messages in the checked rotated files. No process memory was read, no audio was captured, and no device state was changed.
