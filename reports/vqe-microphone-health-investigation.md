@@ -522,3 +522,20 @@ A further comparison with the public Quasar telemetry reverse-engineering notes 
 There is no verified, supported read-only route to the live BrokenMicDetector verdict on this firmware. The existence of Quasar telemetry IPC is not evidence that the detector verdict enters that pipeline. The next valid route would require vendor-provided diagnostics or a firmware build that explicitly logs/exports the detector result. Do not infer mic health from the detector's enabled flag or from generic audio telemetry.
 
 No device settings, services, or audio paths were changed during this cross-check.
+
+
+## Follow-up: Quasar BrokenMicInfo protocol message (15 December 2026)
+
+A public Quasar protobuf schema reveals a distinct protocol message that was not identified in the earlier telemetry/config searches:
+
+- `QuasarMessage.TYPE_BROKEN_MIC_INFO` is assigned message type **112** and maps to `quasar.proto.BrokenMicInfo`.
+- `BrokenMicInfo` contains repeated `AudioInput` records, repeated `rms_ratios`, an optional `detected` boolean, and an optional `first_setup` boolean.
+- Each `AudioInput` record contains a required `audio_data` byte field, a required `doa_angle`, and optional `channel_name` / `vqe_type`.
+
+This is a meaningful protocol-level lead: the schema has fields capable of carrying a detector verdict and RMS ratios. However, the schema alone does not establish that the on-device `BrokenMicDetector` populates this message, which process sends it, when it is emitted, or whether the current Plum firmware supports the same message version.
+
+**Privacy/safety implication:** the message schema includes an audio payload field. Do not trigger, subscribe to, or capture this message as a shortcut to microphone health; that could collect microphone audio rather than just diagnostic metadata.
+
+### Updated conclusion
+
+A BrokenMicInfo protobuf exists in public Quasar protocol definitions, but no verified mapping from the live Plum detector to this message has been found. The message's `detected` and `rms_ratios` fields are promising metadata, while its `audio_data` field makes blind interception inappropriate. A vendor-supported metadata-only diagnostic path or confirmation from a build-matched source is still required. No device process, service, network channel, or audio path was touched.
