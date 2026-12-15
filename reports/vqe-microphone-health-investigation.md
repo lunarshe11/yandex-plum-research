@@ -539,3 +539,21 @@ This is a meaningful protocol-level lead: the schema has fields capable of carry
 ### Updated conclusion
 
 A BrokenMicInfo protobuf exists in public Quasar protocol definitions, but no verified mapping from the live Plum detector to this message has been found. The message's `detected` and `rms_ratios` fields are promising metadata, while its `audio_data` field makes blind interception inappropriate. A vendor-supported metadata-only diagnostic path or confirmation from a build-matched source is still required. No device process, service, network channel, or audio path was touched.
+
+
+## Follow-up: source-tree component inventory (15 December 2026)
+
+A public Yandex source-tree file inventory lists two implementation files:
+- `yandex_io/services/aliced/speechkit_facade/broken_mic_info_logger.cpp`
+- `yandex_io/services/aliced/speechkit_facade/broken_mic_info_logger.h`
+
+This establishes that a dedicated BrokenMicInfo logger component exists in the source tree, under `aliced/speechkit_facade`. The available public mirror exposes the file paths in its file-list index, but the implementation file itself could not be retrieved from the mirror. Exact trigger conditions, message construction, and transport therefore remain unverified.
+
+Cross-checking the protobuf schema:
+- `BrokenMicInfo.detected` and `rms_ratios` are metadata fields.
+- `BrokenMicInfo.audio_inputs` contains `AudioInput` objects, whose schema requires an `audio_data` byte field and `doa_angle`; channel name and VQE type are optional.
+- Consequently, the message schema is not metadata-only. Even if a consumer only needs the verdict and ratios, the protocol's audio-input submessage can carry audio. No claim is made that every emitted message populates it.
+
+### Practical conclusion
+
+There is a source-level lead for the sender component, but no confirmed metadata-only read interface and no verified on-device transport mapping for this Plum firmware. Do not subscribe to or intercept the message on the device. Further progress requires an accessible implementation source or a vendor-supported diagnostics endpoint that explicitly omits audio payloads. No device changes were made.
