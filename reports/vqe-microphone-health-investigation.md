@@ -557,3 +557,23 @@ Cross-checking the protobuf schema:
 ### Practical conclusion
 
 There is a source-level lead for the sender component, but no confirmed metadata-only read interface and no verified on-device transport mapping for this Plum firmware. Do not subscribe to or intercept the message on the device. Further progress requires an accessible implementation source or a vendor-supported diagnostics endpoint that explicitly omits audio payloads. No device changes were made.
+
+
+## Follow-up: Plum-specific configuration cross-check (15 December 2026)
+
+A public Plum documentation repository identifies the device as Station Lite 2 / `plum` and documents its default `quasar.cfg`, but the published configuration analysis does not provide a verified `audiod.brokenMicDetector.sendAudioData` value. It also notes that server-synchronized configuration can override the firmware default. Therefore, a default `quasar.cfg` value alone would not necessarily establish the effective runtime setting.
+
+Separate public Quasar dumps for other device families (including `yandexmicro` and Orion) explicitly set:
+```json
+{"enabled":true,"rmsRatioThreshold":0.8,"rmsRatioExceededCount":25,"sendAudioData":false}
+```
+This confirms that `sendAudioData` is a real configuration switch and that audio-free detector reporting is supported in at least those builds. It does **not** prove the same setting or semantics on the user's Plum firmware.
+
+The source-tree repository search still returns only `yandex_io_file_list.txt` entries for `broken_mic_info_logger.cpp/.h`; fetching the implementation path returns 404. The component's implementation, exact payload policy, and runtime call path remain unavailable from the public mirror.
+
+### Updated conclusion
+
+- Metadata-only detector operation is plausible and supported by configs from other models.
+- Effective Plum runtime value is unknown; no matching Plum dump or accessible implementation source confirms it.
+- Do not infer the Plum setting from another model, and do not capture the protobuf message because its schema permits audio bytes.
+- The next conclusive source would be the effective `audiod.brokenMicDetector` object after server config merge, or vendor implementation source. Neither was read from the device in this follow-up.
