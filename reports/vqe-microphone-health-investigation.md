@@ -352,3 +352,28 @@ The service's standard D-Bus Introspectable method returned an empty node, so it
 The monitor's current state reports no active incident and no active fault injection. This is a stream-monitor status, not proof that either microphone is healthy. It does not expose VQE's per-microphone health-confidence values or the selected VQE omni-microphone index.
 
 The monitor's `status` method is a safe read-only diagnostic endpoint. The remaining client commands include explicit fault-injection operations and must not be used as ordinary microphone tests. No fault was injected, no state was cleared, and no service or audio setting was changed.
+
+
+## VQE telemetry API inventory (15 December 2026)
+
+A further read-only string inventory of `/system/vendor/quasar/libs/libyandex_evil.so` identified a broader VQE C API surface than the two microphone getters found earlier. Relevant exported-name strings include:
+
+- `YandexVqeC_DspClient_GetRuntimeStatus`
+- `YandexVqeC_DspClient_PullSingleTelemetryEvent`
+- `YandexVqeC_GetMicHealthConfidences`
+- `YandexVqeC_GetOmniMicIndex`
+- `YandexVqeC_GetMicSpeakShift`
+- `YandexVqeC_GetDegradationModeSwitchHistory`
+- `YandexVqeC_IsDegradationModeEnabled`
+- `YandexVqeC_SmartEqualizer_GetMicAndFeedbackRms`
+- `YandexVqeC_SmartEqualizer_OnOmniMicChange`
+
+Additional adjacent strings include `averageHealthConfidence`, `defaultOmniMicIndex`, `omniMicId`, and `omniMicWhitelist`. These names suggest the library has runtime-status and telemetry mechanisms in addition to the direct microphone-health getters. They do not establish which events are currently emitted or what the function signatures and ownership/lifetime rules are.
+
+No matching VQE diagnostic D-Bus service was present in the system bus name list. The only audio-specific service found was `org.yandex.AudioMonitor`; Quasar itself owns `ru.yandex.quasar`. The Quasar binary contains a proxy type for `org.yandex.AudioMonitor1`, confirming it consumes the ALSA monitor service, but no VQE health getters were found as D-Bus methods.
+
+### Safe-access boundary
+
+The function-name inventory is not sufficient to call the VQE API safely. Its C ABI signatures, object lifetime requirements, thread-affinity rules, and whether the active VQE instance can be accessed without interfering with audio processing remain unknown. No functions were called and no process memory was modified.
+
+The most promising next step is to identify the vendor's exact header/debug symbols or an existing Quasar telemetry export that consumes `DspClient_PullSingleTelemetryEvent`. Until those are found, direct invocation or runtime injection would be speculative and is not justified.
