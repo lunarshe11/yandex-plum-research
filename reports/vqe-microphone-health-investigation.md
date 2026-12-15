@@ -506,3 +506,19 @@ The public VQE header and reconstructed ABI are from a different reverse-enginee
 ### Updated conclusion
 
 The most concrete new finding is that BrokenMicDetector is a relative channel-consistency check, while VQE health confidences and selected omni index are separate runtime outputs. Plum's configuration confirms only that the detector is enabled; its actual threshold settings and verdict remain unavailable. A live VQE handle and a build-matched ABI are still missing, so no direct getter call is justified. No firmware files or settings were changed.
+
+
+## Follow-up: telemetry pipeline cross-check (15 December 2026)
+
+A further comparison with the public Quasar telemetry reverse-engineering notes clarifies an important distinction:
+
+- Quasar has a general local-IPC event pipeline: daemon roles can send events to the `--telemetry` role, which batches selected events for AppMetrica/clickdaemon. Text logs use a separate Fluent Bit path.
+- This architecture alone does **not** show that `BrokenMicDetector` emits an event. The public telemetry notes do not document a detector-specific event or payload.
+- An independent reverse-engineering note for another board explicitly cautions that the detector's post-detection action and whether it emits a useful event are not recovered. That source also treats it as an RMS channel-consistency watchdog, not a standalone mic calibration or absolute-noise test.
+- On this Plum build, the inspected event allowlist and retained logs still contain no detector-specific event or message. The Plum config exposes `enabled: true`, but not the Orion thresholds or a result-export setting.
+
+### Result
+
+There is no verified, supported read-only route to the live BrokenMicDetector verdict on this firmware. The existence of Quasar telemetry IPC is not evidence that the detector verdict enters that pipeline. The next valid route would require vendor-provided diagnostics or a firmware build that explicitly logs/exports the detector result. Do not infer mic health from the detector's enabled flag or from generic audio telemetry.
+
+No device settings, services, or audio paths were changed during this cross-check.
