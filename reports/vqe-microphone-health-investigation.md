@@ -1,0 +1,158 @@
+# VQE and microphone health investigation
+
+**Target:** Yandex Station Lite 2 / Plum EVT2  
+**Firmware observed:** `0.376.1.33.4897198758.20261127.140.EXP`  
+**Investigation date:** 15 December 2026  
+**Scope:** read-only inspection of Quasar logs, ALSA diagnostics profile, VQE runtime configuration, and previously inspected kernel/Device Tree metadata.
+
+## Summary
+
+The active VQE configuration is not merely inferred from binary strings: `platformd` logged the full runtime configuration while updating dialog settings. The selected preset is `plum_L05050F-007-6`, the VQE type is `yandex`, the microphone setup is `DUAL_D425`, and microphone selection mode is `HEALTHIEST`.
+
+The logs also contain repeated `NoSpeechDetectedError` recognition failures. ALSA diagnostics recorded clipping on `raw_mic_1` in two observed reporting windows. These findings support an input-path or signal-quality problem, but do not identify a failed physical microphone or prove whether the cause is hardware, routing, power, codec, or processing.
+
+No device settings were changed during this investigation.
+
+## Runtime VQE configuration
+
+Source: `/bkupgrade/data/quasar/daemons_logs/maind.log`, the `Update dialog settings, new vqe info` event.
+
+| Parameter | Observed value |
+| --- | --- |
+| VQE type | `yandex` |
+| Preset | `plum_L05050F-007-6` |
+| Microphone layout | `DUAL_D425` |
+| Microphone selection | `HEALTHIEST` |
+| Default omni microphone index | `0` |
+| Microphone switch threshold | `0.2` |
+| Microphone switch delay | `0` |
+| Persistence chunks | `0` |
+| Input sampling rate | 48,000 Hz |
+| Processing sampling rate | 16,000 Hz |
+| Output sampling rate | 16,000 Hz |
+| Processing frame | 512 samples |
+| Speaker reference | hardware feedback, feedback ID `0`, weight `1.0` |
+| Beamforming mode | `NONE` |
+| Multimic AEC mode | `INDEPENDENT` |
+
+### Microphone health analyzer
+
+The runtime `micAnalyzerConfig` contains:
+
+| Parameter | Value | Meaning / caution |
+| --- | ---: | --- |
+| Algorithm | `RMS` | RMS-based signal analysis |
+| Alpha | 0.9 | History smoothing coefficient |
+| Clipping threshold | 0.89 | Configured clipping threshold |
+| Level threshold | 0.0000305176 | Configured low-level threshold |
+| Near-zero ratio | 0.999 | Near-zero detection ratio |
+| Healthy floor | 0.6 | Health scoring parameter |
+| Silence RMS threshold | 0.001 | Silence threshold |
+| Attack chunks | 3 | Chunks before fault detection |
+| Recovery chunks | 50 | Chunks used for recovery |
+| History size | 35 | Analyzer history length |
+| Minimum sure median | 0.00213623 | Confidence threshold |
+| Minimum sure max correlation | 0.3 | Confidence threshold |
+
+These are configuration values, not a report of the current health score. The log excerpt does not expose per-microphone health confidence values or the selected microphone index at runtime.
+
+## Call processing profiles
+
+The same configuration distinguishes baby-monitor and regular-call processing.
+
+### Regular calls
+
+- Neural noise reducer enabled.
+- Uses speaker feedback.
+- Neural reducer type: `TFLITE`.
+- Preprocessor and model: `GTCRN`.
+- AGC enabled, with a limiter enabled.
+- The regular-call profile sets `hardClip: true`.
+
+### Baby monitor
+
+- Neural noise reducer disabled; type is `DUMMY`.
+- Feedback use disabled.
+- WebRTC noise reduction enabled at the configured `k12dB` level.
+- AGC disabled in this VQE profile.
+- Separate WebRTC AGC/pre-amplifier settings are present in the configuration.
+
+This means the baby-monitor path and ordinary calls do not use identical noise-reduction chains. A symptom heard in one mode should not automatically be attributed to the other mode.
+
+## ALSA capture observations
+
+Source: `/bkupgrade/data/quasar/daemons_logs/alsa-audio-monitord.log` and `/etc/alsa-audio-diagnostics/devices/plum.json`.
+
+The Plum diagnostics profile identifies the capture channels as:
+
+| ALSA index | Name | Role |
+| ---: | --- | --- |
+| 0 | `raw_mic_0` | microphone |
+| 1 | `raw_mic_1` | microphone |
+| 2 | `raw_spk_0` | speaker feedback |
+
+The speaker reference channel is explicitly classified as `feedback`, not as a physical microphone.
+
+Observed 60-second reporting windows include:
+
+| Channel | Chunks | Average RMS | Max peak | Clipped chunks |
+| --- | ---: | ---: | ---: | ---: |
+| `raw_mic_0` | 19 | 0.13907 | 32765 | 0 |
+| `raw_mic_1` | 19 | 0.28360 | 32768 | 2 |
+| `raw_spk_0` | 19 | 0.0000305 | 1 | 0 |
+| `raw_mic_0` | 71 | 0.04048 | 32765 | 0 |
+| `raw_mic_1` | 71 | 0.08149 | 32768 | 2 |
+| `raw_spk_0` | 71 | 0.0000305 | 1 | 0 |
+
+The diagnostic stream uses 48 kHz, signed 16-bit samples, and 1,536-frame chunks. Some other reporting windows contain zero capture chunks because capture was not active during those intervals; zero chunks in such a window are not evidence of a silent or failed microphone.
+
+The repeated maximum peak of 32768 and nonzero clipped-chunk count on `raw_mic_1` are consistent with clipping in the captured stream. `raw_mic_0` also approaches the signed 16-bit ceiling but had no clipped chunks in these particular reports. RMS values vary significantly between windows, so they should not be treated as a calibrated sensitivity measurement.
+
+## Recognition errors
+
+The same `maind.log` contains multiple SDK events:
+
+- `onRecognitionError ... NoSpeechDetectedError`
+- `onRequestError ... ErrorNoSpeechDetected`
+
+These establish that the recognition pipeline reported no detected speech during those requests. They do not establish why speech was not detected.
+
+## Audio hardware context
+
+Previously inspected system metadata showed:
+
+- ALSA sound card: `AML-AUGESOUND`.
+- PDM capture interface configured for 48 kHz, 16-bit, 8-channel capture.
+- PDM channel mask: `0xff`.
+- PDM oversampling ratio: 64.
+- FS2105 codec path configured for 48 kHz, 16-bit, 2-channel operation.
+- Device Tree PDM node status: `okay`.
+- PDM filter mode: `1`.
+
+A Device Tree status of `okay` confirms that the node is enabled in the tree; it does not prove that the physical microphones, analog front-end, clocking, or capture signal are healthy.
+
+## Interpretation
+
+The strongest evidence currently available is:
+
+1. Quasar loads a concrete two-microphone VQE setup and uses the `HEALTHIEST` selection strategy.
+2. The microphone analyzer is configured to detect clipping and low-level input, with separate attack and recovery windows.
+3. ALSA monitoring recorded clipping on `raw_mic_1` in multiple active-capture windows.
+4. Recognition requests have returned `NoSpeechDetectedError`.
+5. The speaker reference is a separate feedback channel, not an additional microphone.
+
+The data does **not** yet establish whether the underlying fault is in a microphone capsule, microphone bias/power, PDM wiring or clock, codec/front-end, channel mapping, or software processing. It also does not show the actual VQE health scores or which microphone was selected for each request.
+
+## Next read-only research targets
+
+- Find a log or diagnostic interface that exposes per-microphone health confidence and the selected omni microphone index.
+- Correlate ALSA capture windows with VQE health transitions and recognition failures.
+- Compare channel behavior only during known active capture periods.
+- Inspect the source of the runtime preset/config delivery without patching proprietary binaries or changing live audio controls.
+
+## Safety and change log
+
+- Inspection only: no ALSA mixer controls changed.
+- No PDM registers, clock settings, microphone routing, or VQE parameters changed.
+- No Quasar daemon was restarted.
+- No firmware or proprietary model binary is included in this repository.
