@@ -577,3 +577,25 @@ The source-tree repository search still returns only `yandex_io_file_list.txt` e
 - Effective Plum runtime value is unknown; no matching Plum dump or accessible implementation source confirms it.
 - Do not infer the Plum setting from another model, and do not capture the protobuf message because its schema permits audio bytes.
 - The next conclusive source would be the effective `audiod.brokenMicDetector` object after server config merge, or vendor implementation source. Neither was read from the device in this follow-up.
+
+
+## On-device read-only check: Plum detector configuration (15 December 2026)
+
+A narrow SSH inspection of the user's Plum device searched only the detector keys in the firmware config and candidate synchronized/user-config files. No audio streams, microphone buffers, or unrelated account data were read.
+
+Observed:
+- `/system/vendor/quasar/quasar.cfg` contains:
+  ```json
+  "brokenMicDetector": {
+    "enabled": true
+  }
+  ```
+- The local firmware config does not specify `sendAudioData`, `rmsRatioThreshold`, or `rmsRatioExceededCount`.
+- The candidate persisted file `/data/quasar/data/user_config.dat` produced no matching key strings in a raw text search.
+- The limited search under `/data/quasar` found no other candidate sync/config file containing either detector key.
+
+### Interpretation
+
+The local firmware default enables the detector, but does not disclose its audio-data policy or thresholds. The persisted user config search did not reveal a text override. This still does not establish the *effective runtime* value: server-synchronized configuration may be merged in memory or stored in a non-text/binary representation. Therefore `sendAudioData` remains unknown on this Plum device.
+
+No files were changed, no services restarted, and no audio was captured. A safe metadata-only diagnostic endpoint has not been identified.
