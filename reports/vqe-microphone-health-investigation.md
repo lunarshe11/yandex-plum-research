@@ -388,3 +388,26 @@ A search of the retained Quasar daemon logs and `/tmp` found no references to `P
 ### Conclusion
 
 The on-device filesystem does not contain the headers or debug artifacts needed to establish a safe ABI for the VQE telemetry functions. The function names alone are insufficient to construct a reliable caller. The safe investigation path is now limited to obtaining the matching vendor SDK/debug package or locating an officially supported diagnostic interface; guessed calls into the live audio process are not appropriate.
+
+
+## Exported VQE output-channel API and firmware comparison (15 December 2026)
+
+A public reverse-engineering reference for Lite 2 / Plum documents a working processed-audio tap through the exported symbol `YandexVqeC_GetOutputChannelData`. The reference implementation calls the original function, then copies only `kind == 6`, `index == 0` (the processed mono `vqe_0` output). It describes the returned samples as normalized float32 and the Plum output as mono 16 kHz. The implementation is in the public `vqe_tap.c` source at the Alisa-ChatGPT-voice-assistant v0.3.7 tag:
+https://github.com/rison1337/Alisa-ChatGPT-voice-assistant/blob/v0.3.7/engines/bridge/station/vqe_tap.c
+
+The associated documentation says this ABI was checked against a specific Lite 2 library, firmware `0.369.1.50.4794654278.20261021.133`, and explicitly warns that the channel types and binary interface are undocumented by the vendor. This provides a concrete reference ABI for that pinned build, not a blanket compatibility guarantee for other Plum firmware.
+
+### Local binary identity
+
+Read-only SHA-256 checks on this device returned:
+
+- `/system/vendor/quasar/maind`: `1435e46287b3c865e3beffdd3559af468b554e64bfef71df99cf3415be8624ef`
+- `/system/vendor/quasar/libs/libyandex_evil.so`: `9b64c52f75b30824f37cc1f41a9f0b5a2f1e354c37f834688bd9b4039d3f314e`
+
+The library contains the string `YandexVqeC_GetOutputChannelData`, but its hash does not match the pinned Lite 2 library cited by the public bridge documentation. Therefore the existence of the symbol is confirmed locally, while the exact ABI compatibility of this device's build remains unverified. A search of the public Alisa-ChatGPT-voice-assistant repository did not find this local library hash.
+
+### What this does and does not solve
+
+This identifies a concrete route to observe the *processed VQE output* without guessing the function name. It does not expose per-microphone health confidence, nor prove which raw microphone VQE selected. A short, consented signal-quality measurement of `vqe_0` could help distinguish a dead/quiet processed path from a working one, but it would not replace per-mic health telemetry.
+
+No tap, preload, profile change, service restart, or audio capture was performed on the device. Because the local library hash differs from the documented pinned build and the ABI is vendor-undocumented, the reference tap has not been installed or executed.
