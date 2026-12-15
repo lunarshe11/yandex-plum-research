@@ -266,3 +266,32 @@ The `50.0` value belongs to the no-communication profile, not the regular-call o
 ### Updated conclusion
 
 The audio pipeline exposes two raw microphone channels to VQE and separate processed streams for wake-word/recognition consumers. The VQE library contains microphone-health and microphone-selection functionality, but the currently available Quasar logs do not expose its live scores or selection decisions. Further useful evidence would need to come from an existing supported diagnostic endpoint or a vendor-provided debug build; this investigation did not modify the binary, enable hidden interfaces, or change live audio settings.
+
+## Built-in broken-microphone detector discovery (15 December 2026)
+
+A read-only string inspection of the device's current `/system/vendor/quasar/maind` found a built-in `BrokenMicDetector` component. Related strings include:
+
+- `createBrokenMicDetector`
+- `Start BrokenMicDetector forced run`
+- `Stop BrokenMicDetector forced run`
+- `Reset BrokenMicDetector to default settings`
+- `Update BrokenMicDetector config:`
+- `Enable broken mic detector with config:`
+- `Disable BrokenMicDetector`
+- `Sending broken mic detected event`
+- `Sending broken mic not detected event`
+- `Fail to send broken mic detector audio data`
+- `micRms`, `raw_mic_0` through `raw_mic_3`
+
+This is a distinct built-in detector path from the VQE chooser's `GetMicHealthConfidences` API. It appears to support forced detection runs and emits detected/not-detected events. The inspected text does not reveal the command/API used to invoke it, its current configuration, or whether the relevant event is exposed through a supported diagnostic interface.
+
+No matching detector configuration was found by a narrow read-only text search of `/system/vendor/quasar` and `/bkupgrade/data/quasar`. No detector was started, stopped, reset, or reconfigured.
+
+### Practical status
+
+There are now two separate candidate diagnostic mechanisms:
+
+1. VQE per-microphone health confidence and selected omni-microphone index, whose names exist in `libyandex_evil.so`, but whose live values are not present in the logs.
+2. Quasar's `BrokenMicDetector`, whose control and event strings exist in `maind`, but whose invocation interface and current state remain unverified.
+
+The second path is the more promising next read-only investigation because it is explicitly designed to report broken-microphone detection events. The next step should be identifying its existing capability/configuration wiring from shipped metadata or logs, without triggering a forced run or changing microphone state.
